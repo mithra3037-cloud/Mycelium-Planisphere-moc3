@@ -415,10 +415,20 @@
       audio.playLevelComplete();
       const chart = CHARTS[state.chartIndex];
       const isFinal = state.chartIndex === CHARTS.length - 1;
-      ui.levelEyebrow.textContent = isFinal ? 'ALL CHARTS COMPLETE' : 'CONSTELLATION AWAKENED';
-      ui.levelTitle.textContent = isFinal ? 'Planisphere Illuminated' : chart.name;
-      ui.levelSummary.textContent = `Starlight Score: ${state.score} · Remaining Sap: ${Math.round(state.sap)}`;
-      ui.btnNext.textContent = isFinal ? 'Play Again' : 'Next Chart';
+      const isLevel1 = state.chartIndex === 0;
+      ui.levelEyebrow.textContent = isFinal
+        ? 'ALL CHARTS COMPLETE'
+        : isLevel1
+        ? 'SKY PORTAL OPENED · LEVEL 1 VICTORY'
+        : 'CONSTELLATION AWAKENED';
+      ui.levelTitle.textContent = isFinal ? 'Planisphere Illuminated' : `${chart.name} Complete!`;
+      ui.levelSummary.textContent =
+        `Starlight: ${state.score} · Time Left: ${formatTime(state.levelTime)} · Lives: ${state.lives} · Moves Left: ${state.movesLeft}`;
+      ui.btnNext.textContent = isFinal
+        ? 'Play Again'
+        : isLevel1
+        ? 'Continue to Level 2'
+        : 'Next Chart';
       showOverlay(ui.overlayLevel);
       return;
     }

@@ -118,6 +118,7 @@
       this._drawBlightMotes(ctx, state, time);
       this._drawParticles(ctx, state.particles);
       this._drawMatchFeedback(ctx, state, time);
+      this._drawSkyPortal(ctx, state, time);
       this._drawCrystalClusters(ctx, time);
       this._drawGlowingMushrooms(ctx, time);
       this._drawFloatingSpores(ctx, time);
@@ -882,6 +883,43 @@
           }
         }
       }
+    }
+
+    _drawSkyPortal(ctx, state, time) {
+      if (state.mode !== 'levelComplete') return;
+      const cx = this.cx;
+      const cy = this.cy;
+      const portalR = this.radius * 0.56;
+      const pulse = 1 + 0.06 * Math.sin(time * 3.5);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Luminous sky-portal core gradient
+      const sky = ctx.createRadialGradient(0, 0, 6, 0, 0, portalR * pulse);
+      sky.addColorStop(0, 'rgba(235, 255, 252, 0.92)');
+      sky.addColorStop(0.32, 'rgba(94, 242, 214, 0.72)');
+      sky.addColorStop(0.68, 'rgba(148, 108, 255, 0.52)');
+      sky.addColorStop(1, 'rgba(40, 22, 92, 0)');
+      ctx.fillStyle = sky;
+      ctx.beginPath();
+      ctx.arc(0, 0, portalR * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swirling concentric portal rings
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.rotate(time * (i % 2 === 0 ? 1.1 : -1.4) + i * 1.2);
+        ctx.strokeStyle = i === 1 ? 'rgba(242, 204, 126, 0.8)' : 'rgba(160, 255, 244, 0.75)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 0, portalR * (0.38 + i * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
     _drawParticles(ctx, particles) {
