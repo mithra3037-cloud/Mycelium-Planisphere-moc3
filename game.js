@@ -146,6 +146,7 @@
     btnExit: document.getElementById('btn-exit'),
     btnResume: document.getElementById('btn-resume'),
     btnPauseRestart: document.getElementById('btn-pause-restart'),
+    btnPauseMenu: document.getElementById('btn-pause-menu'),
     btnNext: document.getElementById('btn-next'),
     btnLevelReplay: document.getElementById('btn-level-replay'),
     btnRetry: document.getElementById('btn-retry'),
@@ -614,6 +615,14 @@
     state.mode = 'playing';
     showOverlay(null);
   });
+  if (ui.btnPauseMenu) {
+    ui.btnPauseMenu.addEventListener('click', () => {
+      state.mode = 'title';
+      ui.hud.classList.add('hidden');
+      ui.hintBar.classList.add('hidden');
+      showOverlay(ui.overlayTitle);
+    });
+  }
   ui.btnNext.addEventListener('click', () => {
     if (state.chartIndex === CHARTS.length - 1) {
       startGame();
