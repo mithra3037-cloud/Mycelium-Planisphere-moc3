@@ -377,41 +377,80 @@
       ctx.save();
       ctx.translate(this.cx, this.cy);
 
-      const outerR = this.radius * 1.04;
+      const outerR = this.radius * 1.05;
       const midR = this.radius * 0.72;
       const innerR = this.radius * 0.38;
 
-      // Outer static brass bezel
-      ctx.strokeStyle = 'rgba(217, 178, 111, 0.32)';
-      ctx.lineWidth = 1.5;
+      // Recessed translucent glass disc for crisp board visibility
+      const discGrad = ctx.createRadialGradient(0, 0, innerR * 0.2, 0, 0, outerR);
+      discGrad.addColorStop(0, 'rgba(32, 26, 68, 0.56)');
+      discGrad.addColorStop(0.65, 'rgba(18, 16, 46, 0.52)');
+      discGrad.addColorStop(1, 'rgba(10, 10, 30, 0.74)');
+      ctx.fillStyle = discGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft outer violet-gold rim glow
+      ctx.save();
+      ctx.shadowColor = 'rgba(180, 128, 255, 0.45)';
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = 'rgba(226, 188, 122, 0.62)';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(0, 0, outerR, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
 
-      ctx.strokeStyle = 'rgba(217, 178, 111, 0.12)';
+      // Double outer brass bezel
+      ctx.strokeStyle = 'rgba(217, 178, 111, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR + 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(148, 112, 255, 0.22)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(0, 0, outerR + 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, outerR - 8, 0, Math.PI * 2);
       ctx.stroke();
 
       // Rotating inner planisphere reticle
       ctx.rotate(angle);
 
-      // Concentric rings
+      // Subtle interconnected ambient hyphae lattice on the board surface
+      ctx.strokeStyle = 'rgba(94, 242, 214, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const a1 = (i * Math.PI) / 3;
+        const a2 = ((i + 1) * Math.PI) / 3;
+        const x1 = Math.cos(a1) * midR;
+        const y1 = Math.sin(a1) * midR;
+        const x2 = Math.cos(a2) * midR;
+        const y2 = Math.sin(a2) * midR;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(Math.cos(a1 + 0.25) * innerR * 0.9, Math.sin(a1 + 0.25) * innerR * 0.9, x1, y1);
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) * 0.42, (y1 + y2) * 0.42, x2, y2);
+        ctx.stroke();
+      }
+
+      // Concentric dashed rings
       ctx.setLineDash([4, 7]);
-      ctx.strokeStyle = 'rgba(217, 178, 111, 0.18)';
+      ctx.strokeStyle = 'rgba(217, 178, 111, 0.26)';
       ctx.beginPath();
       ctx.arc(0, 0, midR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(94, 242, 214, 0.13)';
+      ctx.strokeStyle = 'rgba(94, 242, 214, 0.22)';
       ctx.beginPath();
       ctx.arc(0, 0, innerR, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
       // Meridian spokes
-      ctx.strokeStyle = 'rgba(217, 178, 111, 0.1)';
+      ctx.strokeStyle = 'rgba(217, 178, 111, 0.14)';
       ctx.lineWidth = 1;
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 6;
@@ -421,29 +460,61 @@
         ctx.stroke();
       }
 
+      // Glowing embedded star points on the planisphere disc
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6 + 0.26;
+        const rDist = i % 2 === 0 ? midR : innerR;
+        const sx = Math.cos(a) * rDist;
+        const sy = Math.sin(a) * rDist;
+        const sp = 0.7 + 0.3 * Math.sin(time * 2.4 + i);
+        const starR = (i % 2 === 0 ? 4.5 : 3.2) * sp;
+
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(182, 255, 244, 0.72)' : 'rgba(214, 176, 255, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - starR * 1.7);
+        ctx.lineTo(sx + starR * 0.45, sy - starR * 0.45);
+        ctx.lineTo(sx + starR * 1.7, sy);
+        ctx.lineTo(sx + starR * 0.45, sy + starR * 0.45);
+        ctx.lineTo(sx, sy + starR * 1.7);
+        ctx.lineTo(sx - starR * 0.45, sy + starR * 0.45);
+        ctx.lineTo(sx - starR * 1.7, sy);
+        ctx.lineTo(sx - starR * 0.45, sy - starR * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       // Degree ticks around outer ring
-      ctx.strokeStyle = 'rgba(217, 178, 111, 0.36)';
+      ctx.strokeStyle = 'rgba(217, 178, 111, 0.45)';
       for (let i = 0; i < 72; i++) {
         const a = (i * Math.PI * 2) / 72;
         const isMajor = i % 6 === 0;
-        const len = isMajor ? 10 : 4;
-        ctx.lineWidth = isMajor ? 1.5 : 1;
+        const len = isMajor ? 11 : 4.5;
+        ctx.lineWidth = isMajor ? 1.6 : 1;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * (outerR - len), Math.sin(a) * (outerR - len));
         ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
         ctx.stroke();
       }
 
-      // Cardinal glyphs
-      const glyphs = ['N', 'E', 'S', 'W'];
-      ctx.fillStyle = `rgba(217, 178, 111, ${0.55 + 0.1 * Math.sin(time)})`;
-      ctx.font = '600 11px Georgia, serif';
+      // Constellation symbol ring around the bezel
+      const symbols = ['✦', '☽', '✧', '✶', '⋆', '⟡', '◈', '❈'];
+      ctx.fillStyle = `rgba(232, 206, 255, ${0.58 + 0.14 * Math.sin(time * 1.6)})`;
+      ctx.font = '13px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      for (let i = 0; i < symbols.length; i++) {
+        const a = (i * Math.PI * 2) / symbols.length + Math.PI / 8;
+        ctx.fillText(symbols[i], Math.cos(a) * (outerR + 25), Math.sin(a) * (outerR + 25));
+      }
+
+      // Cardinal glyphs
+      const glyphs = ['N', 'E', 'S', 'W'];
+      ctx.fillStyle = `rgba(242, 204, 126, ${0.8 + 0.15 * Math.sin(time)})`;
+      ctx.font = '600 12px Georgia, serif';
       for (let i = 0; i < 4; i++) {
         const a = -Math.PI / 2 + i * (Math.PI / 2);
-        const gx = Math.cos(a) * (outerR + 22);
-        const gy = Math.sin(a) * (outerR + 22);
+        const gx = Math.cos(a) * (outerR + 25);
+        const gy = Math.sin(a) * (outerR + 25);
         ctx.fillText(glyphs[i], gx, gy);
       }
 
