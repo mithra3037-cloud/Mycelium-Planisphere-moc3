@@ -110,7 +110,7 @@
       this._drawBackdrop(ctx, time);
       this._drawCavernLayers(ctx, time);
       this._drawMagicalRoots(ctx, time);
-      this._drawPlanisphereRings(ctx, state.chartAngle, time);
+      this._drawPlanisphereRings(ctx, state.chartAngle, time, state.wheelGlow || 0);
       this._drawTargetConstellationHints(ctx, state);
       this._drawEdges(ctx, state, time);
       this._drawDragPreview(ctx, state);
@@ -373,7 +373,7 @@
       }
     }
 
-    _drawPlanisphereRings(ctx, angle, time) {
+    _drawPlanisphereRings(ctx, angle, time, wheelGlow = 0) {
       ctx.save();
       ctx.translate(this.cx, this.cy);
 
@@ -391,12 +391,16 @@
       ctx.arc(0, 0, outerR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Soft outer violet-gold rim glow
+      // Soft outer violet-gold rim glow (intensifies smoothly during rotation)
       ctx.save();
-      ctx.shadowColor = 'rgba(180, 128, 255, 0.45)';
-      ctx.shadowBlur = 22;
-      ctx.strokeStyle = 'rgba(226, 188, 122, 0.62)';
-      ctx.lineWidth = 2.2;
+      ctx.shadowColor = wheelGlow > 0.05
+        ? `rgba(94, 242, 214, ${0.45 + wheelGlow * 0.45})`
+        : 'rgba(180, 128, 255, 0.45)';
+      ctx.shadowBlur = 22 + wheelGlow * 18;
+      ctx.strokeStyle = wheelGlow > 0.05
+        ? `rgba(148, 250, 232, ${0.65 + wheelGlow * 0.3})`
+        : 'rgba(226, 188, 122, 0.62)';
+      ctx.lineWidth = 2.2 + wheelGlow * 1.4;
       ctx.beginPath();
       ctx.arc(0, 0, outerR, 0, Math.PI * 2);
       ctx.stroke();

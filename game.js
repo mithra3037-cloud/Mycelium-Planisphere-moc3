@@ -138,13 +138,18 @@
     btnPauseRestart: document.getElementById('btn-pause-restart'),
     btnNext: document.getElementById('btn-next'),
     btnLevelReplay: document.getElementById('btn-level-replay'),
-    btnRetry: document.getElementById('btn-retry')
+    btnRetry: document.getElementById('btn-retry'),
+    btnRotLeft: document.getElementById('btn-rot-left'),
+    btnRotRight: document.getElementById('btn-rot-right')
   };
 
   const state = {
     mode: 'title', // title | playing | paused | levelComplete | gameOver
     chartIndex: 0,
     chartAngle: 0,
+    manualAngVel: 0,
+    wheelGlow: 0,
+    rotateInput: 0, // -1 left, 0 none, +1 right
     score: 0,
     lives: 3,
     movesLeft: 18,
@@ -573,9 +578,41 @@
     ui.btnMute.textContent = muted ? '×' : '♪';
   });
 
+  // On-screen rotation controls (hold to rotate smoothly)
+  function bindRotButton(btn, dir) {
+    if (!btn) return;
+    const start = (evt) => {
+      evt.preventDefault();
+      state.rotateInput = dir;
+      btn.classList.add('active');
+    };
+    const stop = () => {
+      if (state.rotateInput === dir) state.rotateInput = 0;
+      btn.classList.remove('active');
+    };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointerleave', stop);
+    btn.addEventListener('pointercancel', stop);
+  }
+  bindRotButton(ui.btnRotLeft, -1);
+  bindRotButton(ui.btnRotRight, 1);
+
   window.addEventListener('keydown', (evt) => {
     const key = evt.key.toLowerCase();
-    if (key === 'm') {
+    if (evt.key === 'ArrowLeft') {
+      if (state.mode === 'playing') {
+        evt.preventDefault();
+        state.rotateInput = -1;
+        if (ui.btnRotLeft) ui.btnRotLeft.classList.add('active');
+      }
+    } else if (evt.key === 'ArrowRight') {
+      if (state.mode === 'playing') {
+        evt.preventDefault();
+        state.rotateInput = 1;
+        if (ui.btnRotRight) ui.btnRotRight.classList.add('active');
+      }
+    } else if (key === 'm') {
       ui.btnMute.click();
     } else if (key === 'r' && state.mode !== 'title') {
       loadChart(state.chartIndex);
@@ -586,6 +623,16 @@
         evt.preventDefault();
         togglePause();
       }
+    }
+  });
+
+  window.addEventListener('keyup', (evt) => {
+    if (evt.key === 'ArrowLeft') {
+      if (state.rotateInput === -1) state.rotateInput = 0;
+      if (ui.btnRotLeft) ui.btnRotLeft.classList.remove('active');
+    } else if (evt.key === 'ArrowRight') {
+      if (state.rotateInput === 1) state.rotateInput = 0;
+      if (ui.btnRotRight) ui.btnRotRight.classList.remove('active');
     }
   });
 
@@ -600,7 +647,23 @@
     if (state.mode === 'playing') {
       const chart = CHARTS[state.chartIndex];
       state.levelTime += dt;
-      state.chartAngle += chart.rotSpeed * dt;
+
+      // Smooth damped manual rotation with clamped max speed (prevents uncontrolled spin)
+      const MAX_MANUAL_SPEED = 1.45; // rad/s
+      const ACCEL = 5.2;
+      const DAMP = 6.0;
+      if (state.rotateInput !== 0) {
+        state.manualAngVel += state.rotateInput * ACCEL * dt;
+        state.manualAngVel = Math.max(-MAX_MANUAL_SPEED, Math.min(MAX_MANUAL_SPEED, state.manualAngVel));
+      } else {
+        state.manualAngVel *= Math.max(0, 1 - DAMP * dt);
+        if (Math.abs(state.manualAngVel) < 0.004) state.manualAngVel = 0;
+      }
+
+      const speedRatio = Math.min(1, Math.abs(state.manualAngVel) / MAX_MANUAL_SPEED);
+      state.wheelGlow += (speedRatio - state.wheelGlow) * Math.min(1, dt * 8);
+
+      state.chartAngle += (chart.rotSpeed + state.manualAngVel) * dt;
 
       // Passive sap regeneration from connected Spore Wells
       const connectedWells = state.nodes.filter((n) => n.type === 'well' && n.connected).length;

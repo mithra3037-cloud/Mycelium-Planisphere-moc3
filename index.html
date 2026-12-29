@@ -58,9 +58,11 @@
       </div>
     </header>
 
-    <!-- Bottom hint strip -->
+    <!-- Bottom hint strip + star wheel rotation controls -->
     <div id="hint-bar" class="hint-bar hidden">
-      Drag from any <span class="accent-teal">glowing node</span> to a nearby star to weave mycelium · Loops <span class="accent-gold">fortify</span> against blight
+      <button id="btn-rot-left" class="rot-btn" type="button" title="Rotate Wheel Left (←)" aria-label="Rotate Wheel Left">⟲</button>
+      <span>Drag from any <span class="accent-teal">glowing node</span> to weave mycelium · Use <strong>← / →</strong> to turn the wheel</span>
+      <button id="btn-rot-right" class="rot-btn" type="button" title="Rotate Wheel Right (→)" aria-label="Rotate Wheel Right">⟳</button>
     </div>
 
     <!-- Title Overlay (Main Menu) -->

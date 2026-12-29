@@ -189,15 +189,41 @@ body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 9;
-  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(7, 11, 20, 0.65);
-  border: 1px solid rgba(217, 178, 111, 0.22);
+  background: rgba(10, 11, 28, 0.78);
+  border: 1px solid rgba(176, 132, 255, 0.35);
+  box-shadow: 0 0 16px rgba(120, 74, 220, 0.18);
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.03em;
-  pointer-events: none;
+  pointer-events: auto;
   white-space: nowrap;
+}
+
+.rot-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(94, 242, 214, 0.45);
+  background: rgba(24, 20, 56, 0.9);
+  color: var(--teal);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 120ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.rot-btn:hover,
+.rot-btn.active {
+  border-color: var(--teal);
+  box-shadow: 0 0 12px rgba(94, 242, 214, 0.55);
+  transform: scale(1.08);
 }
 
 .accent-teal {
