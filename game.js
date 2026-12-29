@@ -1,0 +1,623 @@
+/**
+ * game.js — Core game loop, chart definitions, input handling, and state logic
+ * for Mycelium Planisphere.
+ */
+(function () {
+  'use strict';
+
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+
+  const CHARTS = [
+    {
+      name: 'Spore Dawn',
+      rotSpeed: 0.04,
+      startSap: 100,
+      maxRangeFactor: 0.58,
+      blightCount: 0,
+      nodes: [
+        { type: 'core', dist: 0, angle: 0 },
+        { type: 'anchor', dist: 0.42, angle: -1.57 },
+        { type: 'star', dist: 0.46, angle: 0.52 },
+        { type: 'anchor', dist: 0.44, angle: 2.62 },
+        { type: 'well', dist: 0.78, angle: -0.52 },
+        { type: 'anchor', dist: 0.8, angle: 1.57 },
+        { type: 'star', dist: 0.78, angle: -2.6 }
+      ]
+    },
+    {
+      name: 'Silver Meridian',
+      rotSpeed: -0.065,
+      startSap: 105,
+      maxRangeFactor: 0.54,
+      blightCount: 1,
+      nodes: [
+        { type: 'core', dist: 0, angle: 0 },
+        { type: 'star', dist: 0.38, angle: -1.2 },
+        { type: 'star', dist: 0.38, angle: 0.9 },
+        { type: 'well', dist: 0.38, angle: 2.8 },
+        { type: 'anchor', dist: 0.74, angle: -2.1 },
+        { type: 'anchor', dist: 0.78, angle: -0.35 },
+        { type: 'anchor', dist: 0.74, angle: 1.7 },
+        { type: 'well', dist: 0.86, angle: 0.55 },
+        { type: 'anchor', dist: 0.88, angle: -1.1 }
+      ]
+    },
+    {
+      name: 'Velvet Equinox',
+      rotSpeed: 0.085,
+      startSap: 110,
+      maxRangeFactor: 0.52,
+      blightCount: 2,
+      nodes: [
+        { type: 'core', dist: 0, angle: 0 },
+        { type: 'anchor', dist: 0.36, angle: -1.57 },
+        { type: 'star', dist: 0.36, angle: 0 },
+        { type: 'anchor', dist: 0.36, angle: 1.57 },
+        { type: 'star', dist: 0.36, angle: 3.14 },
+        { type: 'well', dist: 0.68, angle: -0.78 },
+        { type: 'well', dist: 0.68, angle: 2.35 },
+        { type: 'anchor', dist: 0.86, angle: -2.35 },
+        { type: 'anchor', dist: 0.86, angle: 0.78 },
+        { type: 'star', dist: 0.9, angle: -1.57 }
+      ]
+    },
+    {
+      name: 'Amber Astrolabe',
+      rotSpeed: -0.105,
+      startSap: 115,
+      maxRangeFactor: 0.5,
+      blightCount: 2,
+      nodes: [
+        { type: 'core', dist: 0, angle: 0 },
+        { type: 'star', dist: 0.34, angle: -1.0 },
+        { type: 'anchor', dist: 0.34, angle: 1.1 },
+        { type: 'star', dist: 0.34, angle: 3.14 },
+        { type: 'well', dist: 0.62, angle: -2.1 },
+        { type: 'well', dist: 0.62, angle: 0.1 },
+        { type: 'anchor', dist: 0.64, angle: 2.1 },
+        { type: 'anchor', dist: 0.9, angle: -1.57 },
+        { type: 'anchor', dist: 0.9, angle: -0.35 },
+        { type: 'anchor', dist: 0.9, angle: 1.25 },
+        { type: 'star', dist: 0.88, angle: 2.85 }
+      ]
+    },
+    {
+      name: 'Crown of Hyphae',
+      rotSpeed: 0.125,
+      startSap: 120,
+      maxRangeFactor: 0.49,
+      blightCount: 3,
+      nodes: [
+        { type: 'core', dist: 0, angle: 0 },
+        { type: 'anchor', dist: 0.35, angle: -1.57 },
+        { type: 'star', dist: 0.35, angle: -0.3 },
+        { type: 'anchor', dist: 0.35, angle: 0.95 },
+        { type: 'star', dist: 0.35, angle: 2.2 },
+        { type: 'anchor', dist: 0.35, angle: -2.8 },
+        { type: 'well', dist: 0.66, angle: -0.95 },
+        { type: 'well', dist: 0.66, angle: 1.57 },
+        { type: 'well', dist: 0.66, angle: -2.2 },
+        { type: 'anchor', dist: 0.9, angle: -1.57 },
+        { type: 'anchor', dist: 0.9, angle: 0.25 },
+        { type: 'anchor', dist: 0.9, angle: 2.85 }
+      ]
+    }
+  ];
+
+  const canvas = document.getElementById('game-canvas');
+  const audio = new window.MyceliumAudio();
+  const graphics = new window.MyceliumGraphics(canvas);
+
+  const ui = {
+    hud: document.getElementById('hud'),
+    hintBar: document.getElementById('hint-bar'),
+    chart: document.getElementById('hud-chart'),
+    bloomed: document.getElementById('hud-bloomed'),
+    score: document.getElementById('hud-score'),
+    sap: document.getElementById('hud-sap'),
+    sapFill: document.getElementById('sap-fill'),
+    btnMute: document.getElementById('btn-mute'),
+    btnRestart: document.getElementById('btn-restart'),
+    btnPause: document.getElementById('btn-pause'),
+    overlayTitle: document.getElementById('overlay-title'),
+    overlayPause: document.getElementById('overlay-pause'),
+    overlayLevel: document.getElementById('overlay-level'),
+    overlayGameOver: document.getElementById('overlay-gameover'),
+    levelEyebrow: document.getElementById('level-eyebrow'),
+    levelTitle: document.getElementById('level-title'),
+    levelSummary: document.getElementById('level-summary'),
+    gameoverSummary: document.getElementById('gameover-summary'),
+    btnPlay: document.getElementById('btn-play'),
+    btnResume: document.getElementById('btn-resume'),
+    btnPauseRestart: document.getElementById('btn-pause-restart'),
+    btnNext: document.getElementById('btn-next'),
+    btnLevelReplay: document.getElementById('btn-level-replay'),
+    btnRetry: document.getElementById('btn-retry')
+  };
+
+  const state = {
+    mode: 'title', // title | playing | paused | levelComplete | gameOver
+    chartIndex: 0,
+    chartAngle: 0,
+    score: 0,
+    sap: 100,
+    maxSap: 120,
+    maxLinkRange: 150,
+    nodes: [],
+    edges: [],
+    blights: [],
+    particles: [],
+    dragFromIndex: null,
+    hoverIndex: null,
+    pointer: null,
+    lastTime: 0,
+    elapsed: 0
+  };
+
+  function loadChart(index) {
+    state.chartIndex = index % CHARTS.length;
+    const chart = CHARTS[state.chartIndex];
+    state.chartAngle = 0;
+    state.sap = chart.startSap;
+    state.maxSap = Math.max(120, chart.startSap);
+    state.edges = [];
+    state.particles = [];
+    state.dragFromIndex = null;
+    state.hoverIndex = null;
+    state.maxLinkRange = graphics.radius * chart.maxRangeFactor;
+
+    state.nodes = chart.nodes.map((def, i) => ({
+      id: i,
+      type: def.type,
+      baseDist: def.dist,
+      baseAngle: def.angle,
+      r: def.type === 'core' ? 14 : def.type === 'anchor' ? 11 : def.type === 'well' ? 10 : 8.5,
+      x: graphics.cx,
+      y: graphics.cy,
+      connected: def.type === 'core'
+    }));
+
+    state.blights = [];
+    for (let i = 0; i < chart.blightCount; i++) {
+      state.blights.push({
+        orbitR: 0.48 + (i % 2) * 0.24,
+        angle: (i * Math.PI * 2) / chart.blightCount + 0.6,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.42 + i * 0.1),
+        r: 9,
+        phase: i * 1.9,
+        x: graphics.cx,
+        y: graphics.cy,
+        cooldown: 0
+      });
+    }
+
+    updateWorldPositions();
+    updateHUD();
+  }
+
+  function updateWorldPositions() {
+    const rad = graphics.radius;
+    state.maxLinkRange = rad * CHARTS[state.chartIndex].maxRangeFactor;
+
+    for (const node of state.nodes) {
+      if (node.type === 'core') {
+        node.x = graphics.cx;
+        node.y = graphics.cy;
+      } else {
+        const a = node.baseAngle + state.chartAngle;
+        node.x = graphics.cx + Math.cos(a) * node.baseDist * rad;
+        node.y = graphics.cy + Math.sin(a) * node.baseDist * rad;
+      }
+    }
+
+    for (const mote of state.blights) {
+      mote.x = graphics.cx + Math.cos(mote.angle) * mote.orbitR * rad;
+      mote.y = graphics.cy + Math.sin(mote.angle) * mote.orbitR * rad;
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 25 + Math.random() * 85;
+      const life = 0.45 + Math.random() * 0.45;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 1.4 + Math.random() * 2.4,
+        color,
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  function recomputeConnectivity() {
+    for (const node of state.nodes) {
+      node.connected = node.type === 'core';
+    }
+    const queue = [0];
+    const visited = new Set([0]);
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const e of state.edges) {
+        const next = e.a === cur ? e.b : e.b === cur ? e.a : -1;
+        if (next !== -1 && !visited.has(next)) {
+          visited.add(next);
+          state.nodes[next].connected = true;
+          queue.push(next);
+        }
+      }
+    }
+  }
+
+  function hasPath(start, goal) {
+    if (start === goal) return true;
+    const stack = [start];
+    const seen = new Set([start]);
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const e of state.edges) {
+        const next = e.a === cur ? e.b : e.b === cur ? e.a : -1;
+        if (next === goal) return true;
+        if (next !== -1 && !seen.has(next)) {
+          seen.add(next);
+          stack.push(next);
+        }
+      }
+    }
+    return false;
+  }
+
+  function tryConnect(idxA, idxB) {
+    if (idxA === null || idxB === null || idxA === idxB) return false;
+    const a = state.nodes[idxA];
+    const b = state.nodes[idxB];
+    if (!a || !b) return false;
+
+    // Must start or end on a connected node
+    if (!a.connected && !b.connected) {
+      audio.playDeny();
+      return false;
+    }
+
+    // Prevent duplicate edge
+    const exists = state.edges.some(
+      (e) => (e.a === idxA && e.b === idxB) || (e.a === idxB && e.b === idxA)
+    );
+    if (exists) return false;
+
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (dist > state.maxLinkRange) {
+      audio.playDeny();
+      return false;
+    }
+
+    const cost = Math.max(8, Math.round((dist / graphics.radius) * 28));
+    if (state.sap < cost) {
+      audio.playDeny();
+      return false;
+    }
+
+    state.sap = Math.max(0, state.sap - cost);
+    const closesLoop = hasPath(idxA, idxB);
+
+    const newEdge = {
+      a: idxA,
+      b: idxB,
+      fortified: closesLoop,
+      seed: Math.random() * 100
+    };
+    state.edges.push(newEdge);
+
+    // If a loop is formed, fortify connected edges in that cycle neighborhood
+    if (closesLoop) {
+      for (const e of state.edges) {
+        if (e.a === idxA || e.b === idxA || e.a === idxB || e.b === idxB) {
+          e.fortified = true;
+        }
+      }
+      state.score += 120;
+      spawnParticles((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, '#f2cc7e', 18);
+    }
+
+    const wasConnectedB = b.connected;
+    const wasConnectedA = a.connected;
+    recomputeConnectivity();
+
+    const newlyBloomed =
+      (!wasConnectedB && b.connected ? b : null) || (!wasConnectedA && a.connected ? a : null);
+
+    if (newlyBloomed) {
+      if (newlyBloomed.type === 'well') {
+        state.sap = Math.min(state.maxSap, state.sap + 30);
+        state.score += 80;
+        spawnParticles(newlyBloomed.x, newlyBloomed.y, '#44d19f', 16);
+      } else if (newlyBloomed.type === 'anchor') {
+        state.score += 150;
+        spawnParticles(newlyBloomed.x, newlyBloomed.y, '#f2cc7e', 20);
+      } else {
+        state.score += 60;
+        spawnParticles(newlyBloomed.x, newlyBloomed.y, '#5ef2d6', 14);
+      }
+      audio.playBloom();
+    } else {
+      state.score += 25;
+      audio.playConnect(closesLoop);
+    }
+
+    updateHUD();
+    checkWinOrLoss();
+    return true;
+  }
+
+  function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function checkWinOrLoss() {
+    if (state.mode !== 'playing') return;
+
+    const anchors = state.nodes.filter((n) => n.type === 'anchor');
+    const allAnchorsLit = anchors.every((n) => n.connected);
+    if (allAnchorsLit) {
+      state.mode = 'levelComplete';
+      state.score += Math.round(state.sap * 3);
+      audio.playLevelComplete();
+      const chart = CHARTS[state.chartIndex];
+      const isFinal = state.chartIndex === CHARTS.length - 1;
+      ui.levelEyebrow.textContent = isFinal ? 'ALL CHARTS COMPLETE' : 'CONSTELLATION AWAKENED';
+      ui.levelTitle.textContent = isFinal ? 'Planisphere Illuminated' : chart.name;
+      ui.levelSummary.textContent = `Starlight Score: ${state.score} · Remaining Sap: ${Math.round(state.sap)}`;
+      ui.btnNext.textContent = isFinal ? 'Play Again' : 'Next Chart';
+      showOverlay(ui.overlayLevel);
+      return;
+    }
+
+    if (state.sap <= 0) {
+      const hasWell = state.nodes.some((n) => n.type === 'well' && n.connected);
+      if (!hasWell) {
+        state.mode = 'gameOver';
+        audio.playGameOver();
+        ui.gameoverSummary.textContent = `Reached Chart ${ROMAN[state.chartIndex]} with ${state.score} Starlight.`;
+        showOverlay(ui.overlayGameOver);
+      }
+    }
+  }
+
+  function updateHUD() {
+    const anchors = state.nodes.filter((n) => n.type === 'anchor');
+    const lit = anchors.filter((n) => n.connected).length;
+    ui.chart.textContent = `${ROMAN[state.chartIndex]} / ${ROMAN[CHARTS.length - 1]}`;
+    ui.bloomed.textContent = `${lit} / ${anchors.length}`;
+    ui.score.textContent = state.score;
+    const sapRounded = Math.round(state.sap);
+    ui.sap.textContent = sapRounded;
+    ui.sapFill.style.width = `${Math.max(0, Math.min(100, (state.sap / state.maxSap) * 100))}%`;
+  }
+
+  function showOverlay(el) {
+    [ui.overlayTitle, ui.overlayPause, ui.overlayLevel, ui.overlayGameOver].forEach((o) =>
+      o.classList.add('hidden')
+    );
+    if (el) el.classList.remove('hidden');
+  }
+
+  function startGame() {
+    audio.ensureContext();
+    state.score = 0;
+    loadChart(0);
+    state.mode = 'playing';
+    showOverlay(null);
+    ui.hud.classList.remove('hidden');
+    ui.hintBar.classList.remove('hidden');
+  }
+
+  function togglePause() {
+    if (state.mode === 'playing') {
+      state.mode = 'paused';
+      showOverlay(ui.overlayPause);
+    } else if (state.mode === 'paused') {
+      state.mode = 'playing';
+      showOverlay(null);
+    }
+  }
+
+  function findNodeAt(x, y) {
+    for (let i = state.nodes.length - 1; i >= 0; i--) {
+      const n = state.nodes[i];
+      if (Math.hypot(x - n.x, y - n.y) <= n.r + 14) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  function getPointerPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: evt.clientX - rect.left,
+      y: evt.clientY - rect.top
+    };
+  }
+
+  // Input listeners
+  canvas.addEventListener('pointerdown', (evt) => {
+    if (state.mode !== 'playing') return;
+    audio.ensureContext();
+    const pos = getPointerPos(evt);
+    state.pointer = pos;
+    const idx = findNodeAt(pos.x, pos.y);
+    if (idx !== null && state.nodes[idx].connected) {
+      state.dragFromIndex = idx;
+      state.hoverIndex = idx;
+      canvas.setPointerCapture(evt.pointerId);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (evt) => {
+    const pos = getPointerPos(evt);
+    state.pointer = pos;
+    state.hoverIndex = findNodeAt(pos.x, pos.y);
+  });
+
+  canvas.addEventListener('pointerup', (evt) => {
+    if (state.mode === 'playing' && state.dragFromIndex !== null) {
+      const pos = getPointerPos(evt);
+      const targetIdx = findNodeAt(pos.x, pos.y);
+      if (targetIdx !== null && targetIdx !== state.dragFromIndex) {
+        tryConnect(state.dragFromIndex, targetIdx);
+      }
+    }
+    state.dragFromIndex = null;
+  });
+
+  canvas.addEventListener('contextmenu', (evt) => {
+    evt.preventDefault();
+    state.dragFromIndex = null;
+  });
+
+  // UI buttons
+  ui.btnPlay.addEventListener('click', startGame);
+  ui.btnPause.addEventListener('click', togglePause);
+  ui.btnResume.addEventListener('click', togglePause);
+  ui.btnRestart.addEventListener('click', () => {
+    if (state.mode === 'title') return;
+    loadChart(state.chartIndex);
+    state.mode = 'playing';
+    showOverlay(null);
+  });
+  ui.btnPauseRestart.addEventListener('click', () => {
+    loadChart(state.chartIndex);
+    state.mode = 'playing';
+    showOverlay(null);
+  });
+  ui.btnNext.addEventListener('click', () => {
+    if (state.chartIndex === CHARTS.length - 1) {
+      startGame();
+    } else {
+      loadChart(state.chartIndex + 1);
+      state.mode = 'playing';
+      showOverlay(null);
+    }
+  });
+  ui.btnLevelReplay.addEventListener('click', () => {
+    loadChart(state.chartIndex);
+    state.mode = 'playing';
+    showOverlay(null);
+  });
+  ui.btnRetry.addEventListener('click', () => {
+    loadChart(state.chartIndex);
+    state.mode = 'playing';
+    showOverlay(null);
+  });
+  ui.btnMute.addEventListener('click', () => {
+    const muted = audio.toggleMute();
+    ui.btnMute.classList.toggle('muted', muted);
+    ui.btnMute.textContent = muted ? '×' : '♪';
+  });
+
+  window.addEventListener('keydown', (evt) => {
+    const key = evt.key.toLowerCase();
+    if (key === 'm') {
+      ui.btnMute.click();
+    } else if (key === 'r' && state.mode !== 'title') {
+      loadChart(state.chartIndex);
+      state.mode = 'playing';
+      showOverlay(null);
+    } else if (key === 'p' || key === ' ') {
+      if (state.mode === 'playing' || state.mode === 'paused') {
+        evt.preventDefault();
+        togglePause();
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    graphics.resize();
+    updateWorldPositions();
+  });
+
+  function update(dt) {
+    state.elapsed += dt;
+
+    if (state.mode === 'playing') {
+      const chart = CHARTS[state.chartIndex];
+      state.chartAngle += chart.rotSpeed * dt;
+
+      // Passive sap regeneration from connected Spore Wells
+      const connectedWells = state.nodes.filter((n) => n.type === 'well' && n.connected).length;
+      if (connectedWells > 0) {
+        state.sap = Math.min(state.maxSap, state.sap + connectedWells * 2.2 * dt);
+      }
+
+      // Move blight motes and check unfortified edge collisions
+      for (const mote of state.blights) {
+        mote.angle += mote.speed * dt;
+        mote.cooldown = Math.max(0, mote.cooldown - dt);
+      }
+
+      updateWorldPositions();
+
+      for (const mote of state.blights) {
+        if (mote.cooldown > 0) continue;
+        for (let i = state.edges.length - 1; i >= 0; i--) {
+          const e = state.edges[i];
+          if (e.fortified) continue;
+          const a = state.nodes[e.a];
+          const b = state.nodes[e.b];
+          if (pointToSegmentDist(mote.x, mote.y, a.x, a.y, b.x, b.y) < mote.r + 3) {
+            spawnParticles(mote.x, mote.y, '#e26d95', 14);
+            state.edges.splice(i, 1);
+            recomputeConnectivity();
+            mote.cooldown = 1.6;
+            audio.playSever();
+            break;
+          }
+        }
+      }
+
+      updateHUD();
+    } else {
+      // Gentle ambient rotation on title / overlays
+      state.chartAngle += 0.025 * dt;
+      updateWorldPositions();
+    }
+
+    // Update particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+      }
+    }
+  }
+
+  function frame(ts) {
+    if (!state.lastTime) state.lastTime = ts;
+    const dt = Math.min(0.05, (ts - state.lastTime) / 1000);
+    state.lastTime = ts;
+
+    update(dt);
+    graphics.render(state, state.elapsed);
+    requestAnimationFrame(frame);
+  }
+
+  // Initialize
+  graphics.resize();
+  loadChart(0);
+  requestAnimationFrame(frame);
+})();

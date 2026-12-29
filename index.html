@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mycelium Planisphere</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Mycelium Planisphere Game Canvas"></canvas>
+
+    <!-- Minimal Top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">CHART</span>
+          <span id="hud-chart" class="hud-value">I / V</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">BLOOMED</span>
+          <span id="hud-bloomed" class="hud-value">0 / 0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">STARLIGHT</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="sap-meter" title="Mycelium Sap Energy">
+          <span class="hud-label">SAP</span>
+          <div class="sap-track">
+            <div id="sap-fill" class="sap-fill" style="width: 100%"></div>
+          </div>
+          <span id="hud-sap" class="hud-value small">100</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          ♪
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Restart Chart (R)" aria-label="Restart Chart">
+          ↻
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause">
+          II
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom hint strip -->
+    <div id="hint-bar" class="hint-bar hidden">
+      Drag from any <span class="accent-teal">glowing node</span> to a nearby star to weave mycelium · Loops <span class="accent-gold">fortify</span> against blight
+    </div>
+
+    <!-- Title Overlay -->
+    <section id="overlay-title" class="overlay">
+      <div class="overlay-card">
+        <p class="eyebrow">CELESTIAL FUNGAL CARTOGRAPHY</p>
+        <h1 class="game-title">Mycelium<br /><span>Planisphere</span></h1>
+        <p class="subtitle">
+          Weave bioluminescent hyphae across the turning star-chart. Connect every constellation anchor to awaken the canopy.
+        </p>
+        <button id="btn-play" class="primary-btn" type="button">Begin Chart</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p class="eyebrow">PAUSED</p>
+        <h2 class="modal-title">Chart Suspended</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-pause-restart" class="secondary-btn" type="button">Restart Chart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="overlay-level" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p id="level-eyebrow" class="eyebrow">CONSTELLATION AWAKENED</p>
+        <h2 id="level-title" class="modal-title">Chart Complete</h2>
+        <p id="level-summary" class="subtitle"></p>
+        <div class="modal-actions">
+          <button id="btn-next" class="primary-btn" type="button">Next Chart</button>
+          <button id="btn-level-replay" class="secondary-btn" type="button">Replay</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p class="eyebrow danger">SAP DEPLETED</p>
+        <h2 class="modal-title">Hyphae Withered</h2>
+        <p id="gameover-summary" class="subtitle"></p>
+        <div class="modal-actions">
+          <button id="btn-retry" class="primary-btn" type="button">Retry Chart</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Separate modules for audio, graphics, and game logic -->
+  <script src="audio.js"></script>
+  <script src="graphics.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
