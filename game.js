@@ -27,21 +27,26 @@
     },
     {
       name: 'Silver Meridian',
-      rotSpeed: -0.065,
-      startSap: 105,
-      maxRangeFactor: 0.54,
+      rotSpeed: -0.072,
+      startSap: 115,
+      maxRangeFactor: 0.52,
       blightCount: 1,
       nodes: [
         { type: 'core', dist: 0, angle: 0 },
-        { type: 'star', dist: 0.38, angle: -1.2 },
-        { type: 'star', dist: 0.38, angle: 0.9 },
-        { type: 'well', dist: 0.38, angle: 2.8 },
-        { type: 'anchor', dist: 0.74, angle: -2.1 },
-        { type: 'anchor', dist: 0.78, angle: -0.35 },
-        { type: 'anchor', dist: 0.74, angle: 1.7 },
-        { type: 'well', dist: 0.86, angle: 0.55 },
-        { type: 'anchor', dist: 0.88, angle: -1.1 },
-        { type: 'spore', dist: 0.88, angle: 2.45 }
+        // Upper / West split hyphae branch (Constellation Line A)
+        { type: 'star', dist: 0.36, angle: -2.35 },
+        { type: 'anchor', dist: 0.68, angle: -2.5 },
+        { type: 'anchor', dist: 0.86, angle: -1.75 },
+        { type: 'well', dist: 0.56, angle: -1.25 },
+        // Lower / East split hyphae branch (Constellation Line B)
+        { type: 'star', dist: 0.36, angle: 0.78 },
+        { type: 'anchor', dist: 0.68, angle: 0.55 },
+        { type: 'anchor', dist: 0.86, angle: -0.15 },
+        { type: 'well', dist: 0.56, angle: 1.85 },
+        // Additional dormant spore obstacles along dead ends
+        { type: 'spore', dist: 0.88, angle: 2.5 },
+        { type: 'spore', dist: 0.84, angle: -0.92 },
+        { type: 'spore', dist: 0.44, angle: 2.15 }
       ]
     },
     {

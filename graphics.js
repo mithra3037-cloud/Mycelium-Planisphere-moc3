@@ -132,6 +132,12 @@
         base.addColorStop(0.48, '#0f2338');
         base.addColorStop(0.84, '#162848');
         base.addColorStop(1, '#091124');
+      } else if (chartIndex === 1) {
+        // Level 2: Deeper subterranean amethyst-cobalt crystal grove
+        base.addColorStop(0, '#0b061d');
+        base.addColorStop(0.46, '#1a0e3d');
+        base.addColorStop(0.82, '#28124e');
+        base.addColorStop(1, '#100724');
       } else {
         base.addColorStop(0, '#09091a');
         base.addColorStop(0.45, '#13102e');
