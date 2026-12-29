@@ -420,17 +420,21 @@
 
     const anchors = state.nodes.filter((n) => n.type === 'anchor');
     const allAnchorsLit = anchors.every((n) => n.connected);
-    if (allAnchorsLit) {
+    const allTargetsMatched = !state.targets || state.targets.every((t) => t.matched);
+    if (allAnchorsLit && allTargetsMatched) {
       state.mode = 'levelComplete';
       state.score += Math.round(state.sap * 3);
       audio.playLevelComplete();
       const chart = CHARTS[state.chartIndex];
       const isFinal = state.chartIndex === CHARTS.length - 1;
       const isLevel1 = state.chartIndex === 0;
+      const isLevel2 = state.chartIndex === 1;
       ui.levelEyebrow.textContent = isFinal
         ? 'ALL CHARTS COMPLETE'
         : isLevel1
         ? 'SKY PORTAL OPENED · LEVEL 1 VICTORY'
+        : isLevel2
+        ? 'FINAL SKY PORTAL OPENED · LEVEL 2 VICTORY'
         : 'CONSTELLATION AWAKENED';
       ui.levelTitle.textContent = isFinal ? 'Planisphere Illuminated' : `${chart.name} Complete!`;
       ui.levelSummary.textContent =
@@ -439,6 +443,8 @@
         ? 'Play Again'
         : isLevel1
         ? 'Continue to Level 2'
+        : isLevel2
+        ? 'Continue to Level 3'
         : 'Next Chart';
       showOverlay(ui.overlayLevel);
       return;
