@@ -125,6 +125,7 @@
     btnPause: document.getElementById('btn-pause'),
     overlayTitle: document.getElementById('overlay-title'),
     overlayInstructions: document.getElementById('overlay-instructions'),
+    overlayLevel1Intro: document.getElementById('overlay-level1-intro'),
     overlayPause: document.getElementById('overlay-pause'),
     overlayLevel: document.getElementById('overlay-level'),
     overlayGameOver: document.getElementById('overlay-gameover'),
@@ -133,6 +134,7 @@
     levelSummary: document.getElementById('level-summary'),
     gameoverSummary: document.getElementById('gameover-summary'),
     btnPlay: document.getElementById('btn-play'),
+    btnStartLevel1: document.getElementById('btn-start-level1'),
     btnInstructions: document.getElementById('btn-instructions'),
     btnInstructionsClose: document.getElementById('btn-instructions-close'),
     btnExit: document.getElementById('btn-exit'),
@@ -464,10 +466,11 @@
     [
       ui.overlayTitle,
       ui.overlayInstructions,
+      ui.overlayLevel1Intro,
       ui.overlayPause,
       ui.overlayLevel,
       ui.overlayGameOver
-    ].forEach((o) => o.classList.add('hidden'));
+    ].forEach((o) => o && o.classList.add('hidden'));
     if (el) el.classList.remove('hidden');
   }
 
@@ -475,6 +478,12 @@
     audio.ensureContext();
     state.score = 0;
     loadChart(0);
+    state.mode = 'paused';
+    showOverlay(ui.overlayLevel1Intro);
+  }
+
+  function beginLevel1Play() {
+    audio.ensureContext();
     state.mode = 'playing';
     showOverlay(null);
     ui.hud.classList.remove('hidden');
@@ -547,6 +556,7 @@
 
   // UI buttons
   ui.btnPlay.addEventListener('click', startGame);
+  if (ui.btnStartLevel1) ui.btnStartLevel1.addEventListener('click', beginLevel1Play);
   ui.btnInstructions.addEventListener('click', () => {
     showOverlay(ui.overlayInstructions);
   });
