@@ -117,6 +117,7 @@
       this._drawNodes(ctx, state, time);
       this._drawBlightMotes(ctx, state, time);
       this._drawParticles(ctx, state.particles);
+      this._drawMatchFeedback(ctx, state, time);
       this._drawCrystalClusters(ctx, time);
       this._drawGlowingMushrooms(ctx, time);
       this._drawFloatingSpores(ctx, time);
@@ -810,6 +811,56 @@
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+      }
+    }
+
+    _drawMatchFeedback(ctx, state, time) {
+      // Target alignment notch on top of the bezel
+      const outerR = this.radius * 1.05;
+      const nx = this.cx + Math.cos(state.targetAngle || 0) * (outerR + 4);
+      const ny = this.cy + Math.sin(state.targetAngle || 0) * (outerR + 4);
+
+      ctx.save();
+      ctx.fillStyle = state.aligned ? '#fff2b2' : 'rgba(217, 178, 111, 0.72)';
+      ctx.shadowColor = state.aligned ? 'rgba(94, 242, 214, 0.9)' : 'rgba(217, 178, 111, 0.4)';
+      ctx.shadowBlur = state.aligned ? 18 : 8;
+      ctx.beginPath();
+      ctx.arc(nx, ny, state.aligned ? 6.5 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Expanding glowing shockwave rings on exact constellation match
+      if (state.matchRings && state.matchRings.length) {
+        for (const ring of state.matchRings) {
+          const alpha = Math.max(0, ring.life / ring.maxLife);
+          ctx.save();
+          ctx.strokeStyle = `rgba(94, 242, 214, ${alpha * 0.85})`;
+          ctx.shadowColor = 'rgba(242, 204, 126, 0.7)';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 3.5 * alpha;
+          ctx.beginPath();
+          ctx.arc(this.cx, this.cy, ring.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Highlight matching anchor stars when aligned
+      if (state.aligned) {
+        const pulse = 1 + 0.14 * Math.sin(time * 7);
+        for (const node of state.nodes) {
+          if (node.type === 'anchor') {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 236, 168, 0.88)';
+            ctx.shadowColor = 'rgba(94, 242, 214, 0.8)';
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, (node.r + 8) * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
       }
     }
 

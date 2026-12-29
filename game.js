@@ -150,6 +150,10 @@
     manualAngVel: 0,
     wheelGlow: 0,
     rotateInput: 0, // -1 left, 0 none, +1 right
+    targetAngle: 0,
+    aligned: false,
+    matchFlash: 0,
+    matchRings: [],
     score: 0,
     lives: 3,
     movesLeft: 18,
@@ -177,6 +181,10 @@
     state.lives = 3;
     state.movesLeft = Math.max(12, chart.nodes.length + 7);
     state.levelTime = 0;
+    state.targetAngle = ((index + 1) * Math.PI) / 3; // Distinct target alignment per chart
+    state.aligned = false;
+    state.matchFlash = 0;
+    state.matchRings = [];
     state.edges = [];
     state.particles = [];
     state.dragFromIndex = null;
@@ -664,6 +672,35 @@
       state.wheelGlow += (speedRatio - state.wheelGlow) * Math.min(1, dt * 8);
 
       state.chartAngle += (chart.rotSpeed + state.manualAngVel) * dt;
+
+      // Constellation alignment matching check (shortest angular distance)
+      const diff = Math.abs(Math.atan2(Math.sin(state.chartAngle - state.targetAngle), Math.cos(state.chartAngle - state.targetAngle)));
+      const ALIGN_TOL = 0.12; // ~7 degrees
+      if (diff <= ALIGN_TOL) {
+        if (!state.aligned) {
+          state.aligned = true;
+          state.matchFlash = 1.0;
+          state.score += 200;
+          state.matchRings.push({ r: graphics.radius * 0.2, maxR: graphics.radius * 1.18, life: 0.9, maxLife: 0.9 });
+          spawnParticles(graphics.cx, graphics.cy, '#f2cc7e', 24);
+          spawnParticles(graphics.cx, graphics.cy, '#5ef2d6', 18);
+          audio.playBloom();
+        }
+      } else {
+        state.aligned = false;
+      }
+
+      if (state.matchFlash > 0) {
+        state.matchFlash = Math.max(0, state.matchFlash - dt * 1.4);
+      }
+
+      for (let i = state.matchRings.length - 1; i >= 0; i--) {
+        const ring = state.matchRings[i];
+        ring.life -= dt;
+        const progress = 1 - ring.life / ring.maxLife;
+        ring.r = graphics.radius * (0.2 + progress * 1.02);
+        if (ring.life <= 0) state.matchRings.splice(i, 1);
+      }
 
       // Passive sap regeneration from connected Spore Wells
       const connectedWells = state.nodes.filter((n) => n.type === 'well' && n.connected).length;
