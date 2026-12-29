@@ -188,10 +188,10 @@
     state.chartAngle = 0;
     state.sap = chart.startSap;
     state.maxSap = Math.max(120, chart.startSap);
-    state.lives = 3;
+    state.lives = index === 1 ? 2 : 3; // Level 2: 2 lives; Level 1 stays at 3
     state.movesLeft = Math.max(12, chart.nodes.length + 7);
     state.movesSpentSinceMatch = 0;
-    state.levelTime = index === 0 ? 120 : 120 + index * 15; // Level 1: 120s countdown timer
+    state.levelTime = index === 0 ? 120 : index === 1 ? 90 : 120 + index * 15; // Level 1: 120s, Level 2: 90s
     state.targetAngle = ((index + 1) * Math.PI) / 3; // Distinct target alignment per chart
     state.aligned = false;
     state.matchFlash = 0;
