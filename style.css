@@ -88,6 +88,38 @@ body {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 
+.glowing-panel {
+  background: rgba(14, 15, 38, 0.82);
+  border: 1px solid rgba(176, 132, 255, 0.48);
+  box-shadow: 0 0 14px rgba(138, 92, 255, 0.24), inset 0 0 10px rgba(94, 242, 214, 0.08);
+}
+
+.hud-value.hearts {
+  color: #ff79b0;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 10px rgba(255, 121, 176, 0.45);
+}
+
+.menu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+.instructions-list {
+  text-align: left;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ivory);
+  margin: 14px 0 22px;
+}
+
 .hud-label {
   font-size: 10px;
   letter-spacing: 0.14em;

@@ -13,22 +13,30 @@
     <!-- Minimal Top HUD -->
     <header id="hud" class="hud hidden">
       <div class="hud-group">
-        <div class="hud-pill">
-          <span class="hud-label">CHART</span>
-          <span id="hud-chart" class="hud-value">I / V</span>
+        <div class="hud-pill glowing-panel">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level-name" class="hud-value">Spore Dawn</span>
         </div>
-        <div class="hud-pill">
-          <span class="hud-label">BLOOMED</span>
-          <span id="hud-bloomed" class="hud-value">0 / 0</span>
+        <div class="hud-pill glowing-panel">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">00:00</span>
         </div>
-        <div class="hud-pill">
-          <span class="hud-label">STARLIGHT</span>
-          <span id="hud-score" class="hud-value">0</span>
+        <div class="hud-pill glowing-panel">
+          <span class="hud-label">LIVES</span>
+          <span id="hud-lives" class="hud-value hearts">♥ ♥ ♥</span>
         </div>
       </div>
 
       <div class="hud-center">
-        <div class="sap-meter" title="Mycelium Sap Energy">
+        <div class="hud-pill glowing-panel">
+          <span class="hud-label">MOVES</span>
+          <span id="hud-moves" class="hud-value">18</span>
+        </div>
+        <div class="hud-pill glowing-panel">
+          <span class="hud-label">CONSTELLATION</span>
+          <span id="hud-bloomed" class="hud-value">0 / 3</span>
+        </div>
+        <div class="sap-meter glowing-panel" title="Mycelium Sap Energy">
           <span class="hud-label">SAP</span>
           <div class="sap-track">
             <div id="sap-fill" class="sap-fill" style="width: 100%"></div>
@@ -55,15 +63,37 @@
       Drag from any <span class="accent-teal">glowing node</span> to a nearby star to weave mycelium · Loops <span class="accent-gold">fortify</span> against blight
     </div>
 
-    <!-- Title Overlay -->
+    <!-- Title Overlay (Main Menu) -->
     <section id="overlay-title" class="overlay">
       <div class="overlay-card">
         <p class="eyebrow">CELESTIAL FUNGAL CARTOGRAPHY</p>
         <h1 class="game-title">Mycelium<br /><span>Planisphere</span></h1>
         <p class="subtitle">
-          Weave bioluminescent hyphae across the turning star-chart. Connect every constellation anchor to awaken the canopy.
+          Weave bioluminescent hyphae across the turning star-chart. Connect every constellation anchor to awaken the underground grove.
         </p>
-        <button id="btn-play" class="primary-btn" type="button">Begin Chart</button>
+        <div class="menu-stack">
+          <button id="btn-play" class="primary-btn" type="button">Play</button>
+          <button id="btn-instructions" class="secondary-btn" type="button">Instructions</button>
+          <button id="btn-exit" class="secondary-btn" type="button">Exit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instructions Overlay -->
+    <section id="overlay-instructions" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p class="eyebrow">HOW TO PLAY</p>
+        <h2 class="modal-title">Instructions</h2>
+        <ul class="instructions-list">
+          <li>Drag from any <span class="accent-teal">glowing node</span> to a star within range to grow mycelium.</li>
+          <li>Illuminate every <span class="accent-gold">Constellation Anchor</span> (dashed gold ring) to complete the level.</li>
+          <li>Connect <span class="accent-teal">Spore Wells</span> to refill Sap energy over time.</li>
+          <li>Close loops to <span class="accent-gold">fortify strands</span> against drifting pink blight motes.</li>
+          <li>Shortcuts: <strong>M</strong> Mute · <strong>R</strong> Restart · <strong>P / Space</strong> Pause.</li>
+        </ul>
+        <div class="modal-actions">
+          <button id="btn-instructions-close" class="primary-btn" type="button">Back to Menu</button>
+        </div>
       </div>
     </section>
 

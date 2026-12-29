@@ -111,15 +111,18 @@
   const ui = {
     hud: document.getElementById('hud'),
     hintBar: document.getElementById('hint-bar'),
-    chart: document.getElementById('hud-chart'),
+    levelName: document.getElementById('hud-level-name'),
+    timer: document.getElementById('hud-timer'),
+    lives: document.getElementById('hud-lives'),
+    moves: document.getElementById('hud-moves'),
     bloomed: document.getElementById('hud-bloomed'),
-    score: document.getElementById('hud-score'),
     sap: document.getElementById('hud-sap'),
     sapFill: document.getElementById('sap-fill'),
     btnMute: document.getElementById('btn-mute'),
     btnRestart: document.getElementById('btn-restart'),
     btnPause: document.getElementById('btn-pause'),
     overlayTitle: document.getElementById('overlay-title'),
+    overlayInstructions: document.getElementById('overlay-instructions'),
     overlayPause: document.getElementById('overlay-pause'),
     overlayLevel: document.getElementById('overlay-level'),
     overlayGameOver: document.getElementById('overlay-gameover'),
@@ -128,6 +131,9 @@
     levelSummary: document.getElementById('level-summary'),
     gameoverSummary: document.getElementById('gameover-summary'),
     btnPlay: document.getElementById('btn-play'),
+    btnInstructions: document.getElementById('btn-instructions'),
+    btnInstructionsClose: document.getElementById('btn-instructions-close'),
+    btnExit: document.getElementById('btn-exit'),
     btnResume: document.getElementById('btn-resume'),
     btnPauseRestart: document.getElementById('btn-pause-restart'),
     btnNext: document.getElementById('btn-next'),
@@ -140,6 +146,9 @@
     chartIndex: 0,
     chartAngle: 0,
     score: 0,
+    lives: 3,
+    movesLeft: 18,
+    levelTime: 0,
     sap: 100,
     maxSap: 120,
     maxLinkRange: 150,
@@ -160,6 +169,9 @@
     state.chartAngle = 0;
     state.sap = chart.startSap;
     state.maxSap = Math.max(120, chart.startSap);
+    state.lives = 3;
+    state.movesLeft = Math.max(12, chart.nodes.length + 7);
+    state.levelTime = 0;
     state.edges = [];
     state.particles = [];
     state.dragFromIndex = null;
@@ -296,12 +308,13 @@
     }
 
     const cost = Math.max(8, Math.round((dist / graphics.radius) * 28));
-    if (state.sap < cost) {
+    if (state.sap < cost || state.movesLeft <= 0) {
       audio.playDeny();
       return false;
     }
 
     state.sap = Math.max(0, state.sap - cost);
+    state.movesLeft = Math.max(0, state.movesLeft - 1);
     const closesLoop = hasPath(idxA, idxB);
 
     const newEdge = {
@@ -381,6 +394,14 @@
       return;
     }
 
+    if (state.lives <= 0 || state.movesLeft <= 0) {
+      state.mode = 'gameOver';
+      audio.playGameOver();
+      ui.gameoverSummary.textContent = `Reached ${CHARTS[state.chartIndex].name} with ${state.score} Starlight.`;
+      showOverlay(ui.overlayGameOver);
+      return;
+    }
+
     if (state.sap <= 0) {
       const hasWell = state.nodes.some((n) => n.type === 'well' && n.connected);
       if (!hasWell) {
@@ -392,21 +413,33 @@
     }
   }
 
+  function formatTime(secs) {
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
   function updateHUD() {
     const anchors = state.nodes.filter((n) => n.type === 'anchor');
     const lit = anchors.filter((n) => n.connected).length;
-    ui.chart.textContent = `${ROMAN[state.chartIndex]} / ${ROMAN[CHARTS.length - 1]}`;
+    ui.levelName.textContent = CHARTS[state.chartIndex].name;
+    ui.timer.textContent = formatTime(state.levelTime);
+    ui.lives.textContent = state.lives > 0 ? '♥ '.repeat(state.lives).trim() : '—';
+    ui.moves.textContent = state.movesLeft;
     ui.bloomed.textContent = `${lit} / ${anchors.length}`;
-    ui.score.textContent = state.score;
     const sapRounded = Math.round(state.sap);
     ui.sap.textContent = sapRounded;
     ui.sapFill.style.width = `${Math.max(0, Math.min(100, (state.sap / state.maxSap) * 100))}%`;
   }
 
   function showOverlay(el) {
-    [ui.overlayTitle, ui.overlayPause, ui.overlayLevel, ui.overlayGameOver].forEach((o) =>
-      o.classList.add('hidden')
-    );
+    [
+      ui.overlayTitle,
+      ui.overlayInstructions,
+      ui.overlayPause,
+      ui.overlayLevel,
+      ui.overlayGameOver
+    ].forEach((o) => o.classList.add('hidden'));
     if (el) el.classList.remove('hidden');
   }
 
@@ -486,6 +519,22 @@
 
   // UI buttons
   ui.btnPlay.addEventListener('click', startGame);
+  ui.btnInstructions.addEventListener('click', () => {
+    showOverlay(ui.overlayInstructions);
+  });
+  ui.btnInstructionsClose.addEventListener('click', () => {
+    showOverlay(ui.overlayTitle);
+  });
+  ui.btnExit.addEventListener('click', () => {
+    // Graceful browser exit action (closes tab if allowed, else resets cleanly)
+    window.close();
+    if (!window.closed) {
+      ui.btnExit.textContent = 'Close tab to exit';
+      setTimeout(() => {
+        ui.btnExit.textContent = 'Exit';
+      }, 2200);
+    }
+  });
   ui.btnPause.addEventListener('click', togglePause);
   ui.btnResume.addEventListener('click', togglePause);
   ui.btnRestart.addEventListener('click', () => {
@@ -550,6 +599,7 @@
 
     if (state.mode === 'playing') {
       const chart = CHARTS[state.chartIndex];
+      state.levelTime += dt;
       state.chartAngle += chart.rotSpeed * dt;
 
       // Passive sap regeneration from connected Spore Wells
@@ -577,8 +627,10 @@
             spawnParticles(mote.x, mote.y, '#e26d95', 14);
             state.edges.splice(i, 1);
             recomputeConnectivity();
+            state.lives = Math.max(0, state.lives - 1);
             mote.cooldown = 1.6;
             audio.playSever();
+            checkWinOrLoss();
             break;
           }
         }
