@@ -16,21 +16,77 @@
       this.cy = 0;
       this.radius = 260;
       this.bgStars = [];
+      this.floatingSpores = [];
+      this.mushrooms = [];
+      this.crystals = [];
+      this.roots = [];
       this._initStars();
+      this._initGroveProps();
     }
 
     _initStars() {
       this.bgStars = [];
-      for (let i = 0; i < 110; i++) {
+      for (let i = 0; i < 95; i++) {
         this.bgStars.push({
           nx: Math.random(),
-          ny: Math.random(),
-          r: 0.5 + Math.random() * 1.4,
+          ny: Math.random() * 0.85,
+          r: 0.6 + Math.random() * 1.4,
           phase: Math.random() * Math.PI * 2,
           speed: 0.5 + Math.random() * 1.2,
-          alpha: 0.15 + Math.random() * 0.55
+          alpha: 0.14 + Math.random() * 0.45
         });
       }
+    }
+
+    _initGroveProps() {
+      // Drifting bioluminescent spores across depth layers
+      this.floatingSpores = [];
+      for (let i = 0; i < 65; i++) {
+        const layer = Math.random();
+        this.floatingSpores.push({
+          nx: Math.random(),
+          ny: Math.random(),
+          r: 0.9 + layer * 2.4,
+          speedY: 0.008 + layer * 0.018,
+          driftX: 0.006 + Math.random() * 0.014,
+          phase: Math.random() * Math.PI * 2,
+          color: layer > 0.65 ? '#c48bff' : layer > 0.3 ? '#6bf0e8' : '#8da7ff',
+          alpha: 0.25 + layer * 0.55
+        });
+      }
+
+      // Glowing mushrooms framing the bottom cavern floor (left & right clusters)
+      const mushSpecs = [
+        { nx: 0.04, h: 0.14, w: 32, hue: 'violet', tilt: 0.18 },
+        { nx: 0.09, h: 0.09, w: 22, hue: 'teal', tilt: -0.1 },
+        { nx: 0.14, h: 0.18, w: 40, hue: 'magenta', tilt: 0.12 },
+        { nx: 0.19, h: 0.08, w: 18, hue: 'violet', tilt: -0.08 },
+        { nx: 0.24, h: 0.11, w: 24, hue: 'teal', tilt: 0.15 },
+        { nx: 0.76, h: 0.1, w: 24, hue: 'violet', tilt: -0.14 },
+        { nx: 0.81, h: 0.17, w: 38, hue: 'teal', tilt: -0.1 },
+        { nx: 0.87, h: 0.09, w: 20, hue: 'magenta', tilt: 0.12 },
+        { nx: 0.92, h: 0.15, w: 34, hue: 'violet', tilt: -0.18 },
+        { nx: 0.96, h: 0.08, w: 19, hue: 'teal', tilt: 0.08 }
+      ];
+      this.mushrooms = mushSpecs.map((m, i) => ({ ...m, phase: i * 0.9 }));
+
+      // Faceted purple crystal clusters erupting from cavern edges
+      this.crystals = [
+        { nx: 0.03, ny: 0.86, s: 1.1, shards: [-0.45, -0.1, 0.28, 0.58] },
+        { nx: 0.17, ny: 0.94, s: 0.78, shards: [-0.35, 0.05, 0.42] },
+        { nx: 0.84, ny: 0.94, s: 0.82, shards: [-0.4, 0.0, 0.35] },
+        { nx: 0.96, ny: 0.84, s: 1.15, shards: [-0.55, -0.2, 0.18, 0.5] }
+      ];
+
+      // Gnarled magical roots hanging from the upper cavern arch
+      this.roots = [
+        { x0: 0.0, y0: -0.02, cx1: 0.08, cy1: 0.18, cx2: 0.03, cy2: 0.34, x1: 0.12, y1: 0.48, w: 14 },
+        { x0: 0.11, y0: -0.02, cx1: 0.16, cy1: 0.14, cx2: 0.24, cy2: 0.18, x1: 0.29, y1: 0.28, w: 8 },
+        { x0: 0.05, y0: -0.02, cx1: 0.19, cy1: 0.08, cx2: 0.29, cy2: 0.06, x1: 0.37, y1: 0.15, w: 6 },
+        { x0: 1.0, y0: -0.02, cx1: 0.92, cy1: 0.2, cx2: 0.97, cy2: 0.35, x1: 0.88, y1: 0.5, w: 14 },
+        { x0: 0.89, y0: -0.02, cx1: 0.84, cy1: 0.15, cx2: 0.76, cy2: 0.2, x1: 0.71, y1: 0.29, w: 8 },
+        { x0: 0.95, y0: -0.02, cx1: 0.81, cy1: 0.08, cx2: 0.71, cy2: 0.06, x1: 0.63, y1: 0.14, w: 6 }
+      ];
     }
 
     resize() {
@@ -52,6 +108,8 @@
       ctx.clearRect(0, 0, this.width, this.height);
 
       this._drawBackdrop(ctx, time);
+      this._drawCavernLayers(ctx, time);
+      this._drawMagicalRoots(ctx, time);
       this._drawPlanisphereRings(ctx, state.chartAngle, time);
       this._drawTargetConstellationHints(ctx, state);
       this._drawEdges(ctx, state, time);
@@ -59,25 +117,259 @@
       this._drawNodes(ctx, state, time);
       this._drawBlightMotes(ctx, state, time);
       this._drawParticles(ctx, state.particles);
+      this._drawCrystalClusters(ctx, time);
+      this._drawGlowingMushrooms(ctx, time);
+      this._drawFloatingSpores(ctx, time);
     }
 
     _drawBackdrop(ctx, time) {
-      // Soft nebula-soil glow
-      const grad = ctx.createRadialGradient(this.cx, this.cy, this.radius * 0.08, this.cx, this.cy, Math.max(this.width, this.height) * 0.72);
-      grad.addColorStop(0, 'rgba(30, 68, 74, 0.28)');
-      grad.addColorStop(0.42, 'rgba(13, 24, 42, 0.16)');
-      grad.addColorStop(1, 'rgba(4, 7, 14, 0)');
-      ctx.fillStyle = grad;
+      // Deep blue & violet cavern ambient glow
+      const base = ctx.createLinearGradient(0, 0, 0, this.height);
+      base.addColorStop(0, '#09091a');
+      base.addColorStop(0.45, '#13102e');
+      base.addColorStop(0.82, '#1b1238');
+      base.addColorStop(1, '#0d091f');
+      ctx.fillStyle = base;
       ctx.fillRect(0, 0, this.width, this.height);
 
-      // Twinkling background stars
+      // Soft central sanctuary radiance behind the planisphere
+      const glow = ctx.createRadialGradient(
+        this.cx,
+        this.cy,
+        this.radius * 0.08,
+        this.cx,
+        this.cy,
+        Math.max(this.width, this.height) * 0.68
+      );
+      glow.addColorStop(0, 'rgba(116, 72, 198, 0.32)');
+      glow.addColorStop(0.4, 'rgba(42, 62, 128, 0.2)');
+      glow.addColorStop(1, 'rgba(8, 7, 22, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // Subtle glowing specks high in the cavern vault
       for (let i = 0; i < this.bgStars.length; i++) {
         const s = this.bgStars[i];
-        const twinkle = 0.65 + 0.35 * Math.sin(time * s.speed + s.phase);
-        ctx.fillStyle = `rgba(232, 224, 198, ${s.alpha * twinkle})`;
+        const twinkle = 0.62 + 0.38 * Math.sin(time * s.speed + s.phase);
+        ctx.fillStyle = i % 3 === 0
+          ? `rgba(196, 152, 255, ${s.alpha * twinkle})`
+          : `rgba(168, 222, 255, ${s.alpha * twinkle})`;
         ctx.beginPath();
         ctx.arc(s.nx * this.width, s.ny * this.height, s.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+    }
+
+    _drawCavernLayers(ctx, time) {
+      const w = this.width;
+      const h = this.height;
+
+      // Distant misty ridge layer
+      ctx.fillStyle = 'rgba(24, 16, 52, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.66);
+      ctx.quadraticCurveTo(w * 0.18, h * 0.56, w * 0.34, h * 0.74);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.86, w * 0.68, h * 0.72);
+      ctx.quadraticCurveTo(w * 0.84, h * 0.58, w, h * 0.64);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soft bioluminescent ground mist
+      const mistShift = Math.sin(time * 0.35) * 18;
+      const mist = ctx.createLinearGradient(0, h * 0.68, 0, h);
+      mist.addColorStop(0, 'rgba(130, 82, 220, 0)');
+      mist.addColorStop(0.55, 'rgba(104, 62, 196, 0.18)');
+      mist.addColorStop(1, 'rgba(28, 18, 62, 0.72)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, h * 0.68 + mistShift * 0.15, w, h * 0.35);
+
+      // Foreground cavern floor banks framing left & right
+      ctx.fillStyle = '#0d0920';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.76);
+      ctx.quadraticCurveTo(w * 0.16, h * 0.82, w * 0.3, h * 0.94);
+      ctx.lineTo(w * 0.7, h * 0.94);
+      ctx.quadraticCurveTo(w * 0.84, h * 0.82, w, h * 0.76);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    _drawMagicalRoots(ctx, time) {
+      const w = this.width;
+      const h = this.height;
+      const pulse = 0.55 + 0.3 * Math.sin(time * 1.4);
+
+      for (const r of this.roots) {
+        const x0 = r.x0 * w;
+        const y0 = r.y0 * h;
+        const cx1 = r.cx1 * w;
+        const cy1 = r.cy1 * h;
+        const cx2 = r.cx2 * w;
+        const cy2 = r.cy2 * h;
+        const x1 = r.x1 * w;
+        const y1 = r.y1 * h;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Outer dark bark silhouette
+        ctx.strokeStyle = '#120b24';
+        ctx.lineWidth = r.w;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x1, y1);
+        ctx.stroke();
+
+        // Magical violet-cyan inner vein
+        ctx.strokeStyle = `rgba(168, 114, 255, ${0.28 * pulse})`;
+        ctx.lineWidth = Math.max(1.5, r.w * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x1, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawCrystalClusters(ctx, time) {
+      const w = this.width;
+      const h = this.height;
+      const shimmer = 0.8 + 0.2 * Math.sin(time * 2.1);
+
+      for (const cluster of this.crystals) {
+        const bx = cluster.nx * w;
+        const by = cluster.ny * h;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(cluster.s, cluster.s);
+
+        // Soft purple crystal halo
+        const halo = ctx.createRadialGradient(0, -28, 4, 0, -28, 72);
+        halo.addColorStop(0, `rgba(182, 108, 255, ${0.34 * shimmer})`);
+        halo.addColorStop(1, 'rgba(90, 40, 160, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, -28, 72, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let i = 0; i < cluster.shards.length; i++) {
+          const angle = cluster.shards[i];
+          const len = 42 + (i % 2) * 26;
+          const halfW = 8 + (i % 2) * 4;
+
+          ctx.save();
+          ctx.rotate(angle);
+
+          // Left shaded facet
+          ctx.fillStyle = '#5f2fa3';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-halfW, -len * 0.28);
+          ctx.lineTo(0, -len);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right glowing facet
+          const facetGrad = ctx.createLinearGradient(0, -len, halfW, 0);
+          facetGrad.addColorStop(0, '#e3b8ff');
+          facetGrad.addColorStop(0.55, '#a45cf2');
+          facetGrad.addColorStop(1, '#582c96');
+          ctx.fillStyle = facetGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(halfW, -len * 0.28);
+          ctx.lineTo(0, -len);
+          ctx.closePath();
+          ctx.fill();
+
+          // Crisp highlight edge
+          ctx.strokeStyle = 'rgba(240, 212, 255, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, -len);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawGlowingMushrooms(ctx, time) {
+      const w = this.width;
+      const h = this.height;
+
+      for (const m of this.mushrooms) {
+        const bx = m.nx * w;
+        const by = h * 0.99;
+        const stemH = m.h * h;
+        const capW = m.w;
+        const capH = capW * 0.52;
+        const pulse = 0.85 + 0.15 * Math.sin(time * 2.0 + m.phase);
+
+        const palette =
+          m.hue === 'teal'
+            ? { cap: '#4be8d8', glow: 'rgba(75, 232, 216, 0.34)', rim: '#b8fff6' }
+            : m.hue === 'magenta'
+            ? { cap: '#d96cf0', glow: 'rgba(217, 108, 240, 0.34)', rim: '#f8ccff' }
+            : { cap: '#9a6cff', glow: 'rgba(154, 108, 255, 0.36)', rim: '#e0caff' };
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(m.tilt);
+
+        // Bioluminescent cap glow
+        const aura = ctx.createRadialGradient(0, -stemH, 4, 0, -stemH, capW * 1.9);
+        aura.addColorStop(0, palette.glow);
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -stemH, capW * 1.9 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gently curved stem
+        ctx.strokeStyle = '#251a46';
+        ctx.lineWidth = Math.max(4, capW * 0.18);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(capW * 0.08, -stemH * 0.5, 0, -stemH);
+        ctx.stroke();
+
+        // Glowing cap dome
+        const capGrad = ctx.createRadialGradient(0, -stemH - capH * 0.35, 2, 0, -stemH, capW * 0.9);
+        capGrad.addColorStop(0, palette.rim);
+        capGrad.addColorStop(0.55, palette.cap);
+        capGrad.addColorStop(1, '#261447');
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -stemH, capW * 0.85, capH * 0.72, 0, Math.PI, 0, false);
+        ctx.quadraticCurveTo(0, -stemH + capH * 0.25, -capW * 0.85, -stemH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    _drawFloatingSpores(ctx, time) {
+      const w = this.width;
+      const h = this.height;
+      for (const s of this.floatingSpores) {
+        const y = ((s.ny - time * s.speedY) % 1 + 1) % 1;
+        const x = s.nx + Math.sin(time * 0.8 + s.phase) * s.driftX;
+        const alpha = s.alpha * (0.6 + 0.4 * Math.sin(time * 2.2 + s.phase));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(x * w, y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
 
