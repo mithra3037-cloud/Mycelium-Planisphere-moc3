@@ -107,7 +107,7 @@
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.width, this.height);
 
-      this._drawBackdrop(ctx, time);
+      this._drawBackdrop(ctx, time, state.chartIndex || 0);
       this._drawCavernLayers(ctx, time);
       this._drawMagicalRoots(ctx, time);
       this._drawPlanisphereRings(ctx, state.chartAngle, time, state.wheelGlow || 0);
@@ -123,13 +123,20 @@
       this._drawFloatingSpores(ctx, time);
     }
 
-    _drawBackdrop(ctx, time) {
-      // Deep blue & violet cavern ambient glow
+    _drawBackdrop(ctx, time, chartIndex = 0) {
+      // Unique ambient palette for Level 1 (beginner-friendly twilight teal-indigo chamber)
       const base = ctx.createLinearGradient(0, 0, 0, this.height);
-      base.addColorStop(0, '#09091a');
-      base.addColorStop(0.45, '#13102e');
-      base.addColorStop(0.82, '#1b1238');
-      base.addColorStop(1, '#0d091f');
+      if (chartIndex === 0) {
+        base.addColorStop(0, '#071422');
+        base.addColorStop(0.48, '#0f2338');
+        base.addColorStop(0.84, '#162848');
+        base.addColorStop(1, '#091124');
+      } else {
+        base.addColorStop(0, '#09091a');
+        base.addColorStop(0.45, '#13102e');
+        base.addColorStop(0.82, '#1b1238');
+        base.addColorStop(1, '#0d091f');
+      }
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, this.width, this.height);
 
