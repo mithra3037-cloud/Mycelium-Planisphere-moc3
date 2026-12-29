@@ -112,7 +112,7 @@
       this._drawMagicalRoots(ctx, time);
       this._drawPlanisphereRings(ctx, state.chartAngle, time, state.wheelGlow || 0);
       this._drawTargetConstellationHints(ctx, state);
-      this._drawEdges(ctx, state, time);
+      this._drawEdges(ctx, state, time, state.wheelGlow || 0);
       this._drawDragPreview(ctx, state);
       this._drawNodes(ctx, state, time);
       this._drawBlightMotes(ctx, state, time);
@@ -641,7 +641,7 @@
       };
     }
 
-    _drawEdges(ctx, state, time) {
+    _drawEdges(ctx, state, time, wheelGlow = 0) {
       for (const edge of state.edges) {
         const a = state.nodes[edge.a];
         const b = state.nodes[edge.b];
@@ -649,32 +649,43 @@
 
         const ctrl = this._getCurveControl(a, b, edge.seed);
         const isFort = edge.fortified;
+        const boost = 1 + wheelGlow * 0.9;
 
-        // Outer bioluminescent halo
+        // Outer wide bioluminescent halo (brightens clearly on wheel rotation)
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.strokeStyle = isFort ? 'rgba(217, 178, 111, 0.26)' : 'rgba(94, 242, 214, 0.22)';
-        ctx.lineWidth = isFort ? 9 : 7;
+        ctx.shadowColor = isFort
+          ? `rgba(242, 204, 126, ${0.55 + wheelGlow * 0.4})`
+          : `rgba(94, 242, 214, ${0.55 + wheelGlow * 0.4})`;
+        ctx.shadowBlur = (isFort ? 16 : 14) * boost;
+
+        ctx.strokeStyle = isFort
+          ? `rgba(242, 204, 126, ${0.32 + wheelGlow * 0.34})`
+          : `rgba(94, 242, 214, ${0.28 + wheelGlow * 0.38})`;
+        ctx.lineWidth = (isFort ? 10 : 8) + wheelGlow * 4.5;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.quadraticCurveTo(ctrl.x, ctrl.y, b.x, b.y);
         ctx.stroke();
 
-        // Core filament strand
-        ctx.strokeStyle = isFort ? '#f2cc7e' : '#5ef2d6';
-        ctx.lineWidth = isFort ? 2.8 : 2.1;
+        // Crisp glowing core filament strand
+        ctx.strokeStyle = isFort
+          ? wheelGlow > 0.15 ? '#fff0c2' : '#f2cc7e'
+          : wheelGlow > 0.15 ? '#d0fff6' : '#5ef2d6';
+        ctx.lineWidth = (isFort ? 3.2 : 2.5) + wheelGlow * 1.1;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.quadraticCurveTo(ctrl.x, ctrl.y, b.x, b.y);
         ctx.stroke();
 
-        // Traveling nutrient pulse
-        const t = ((time * (isFort ? 0.55 : 0.4) + edge.seed) % 1 + 1) % 1;
+        // Traveling nutrient pulse (accelerates slightly while wheel rotates)
+        const pulseSpeed = (isFort ? 0.58 : 0.44) + wheelGlow * 0.42;
+        const t = ((time * pulseSpeed + edge.seed) % 1 + 1) % 1;
         const px = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * ctrl.x + t * t * b.x;
         const py = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * ctrl.y + t * t * b.y;
-        ctx.fillStyle = isFort ? '#fff3d1' : '#c8fff3';
+        ctx.fillStyle = isFort ? '#fff8de' : '#e0fff9';
         ctx.beginPath();
-        ctx.arc(px, py, isFort ? 3.2 : 2.4, 0, Math.PI * 2);
+        ctx.arc(px, py, (isFort ? 3.6 : 2.9) + wheelGlow * 1.4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
