@@ -184,7 +184,7 @@
     state.lives = 3;
     state.movesLeft = Math.max(12, chart.nodes.length + 7);
     state.movesSpentSinceMatch = 0;
-    state.levelTime = 0;
+    state.levelTime = index === 0 ? 120 : 120 + index * 15; // Level 1: 120s countdown timer
     state.targetAngle = ((index + 1) * Math.PI) / 3; // Distinct target alignment per chart
     state.aligned = false;
     state.matchFlash = 0;
@@ -421,10 +421,11 @@
       return;
     }
 
-    if (state.lives <= 0 || state.movesLeft <= 0) {
+    if (state.lives <= 0 || state.movesLeft <= 0 || state.levelTime <= 0) {
       state.mode = 'gameOver';
       audio.playGameOver();
-      ui.gameoverSummary.textContent = `Reached ${CHARTS[state.chartIndex].name} with ${state.score} Starlight.`;
+      const reason = state.levelTime <= 0 ? 'Time expired' : state.lives <= 0 ? 'Out of lives' : 'Out of moves';
+      ui.gameoverSummary.textContent = `${reason} on ${CHARTS[state.chartIndex].name} · Starlight: ${state.score}.`;
       showOverlay(ui.overlayGameOver);
       return;
     }
@@ -680,7 +681,10 @@
 
     if (state.mode === 'playing') {
       const chart = CHARTS[state.chartIndex];
-      state.levelTime += dt;
+      state.levelTime = Math.max(0, state.levelTime - dt);
+      if (state.levelTime <= 0) {
+        checkWinOrLoss();
+      }
 
       // Smooth damped manual rotation with clamped max speed (prevents uncontrolled spin)
       const MAX_MANUAL_SPEED = 1.45; // rad/s
