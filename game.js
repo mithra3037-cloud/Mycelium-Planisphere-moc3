@@ -125,6 +125,7 @@
     bloomed: document.getElementById('hud-bloomed'),
     sap: document.getElementById('hud-sap'),
     sapFill: document.getElementById('sap-fill'),
+    btnMusic: document.getElementById('btn-music'),
     btnMute: document.getElementById('btn-mute'),
     btnRestart: document.getElementById('btn-restart'),
     btnPause: document.getElementById('btn-pause'),
@@ -632,8 +633,17 @@
     state.mode = 'playing';
     showOverlay(null);
   });
+  if (ui.btnMusic) {
+    ui.btnMusic.addEventListener('click', () => {
+      audio.ensureContext();
+      const muted = audio.toggleMusic();
+      ui.btnMusic.classList.toggle('muted', muted);
+      ui.btnMusic.textContent = muted ? '×' : '♫';
+    });
+  }
   ui.btnMute.addEventListener('click', () => {
-    const muted = audio.toggleMute();
+    audio.ensureContext();
+    const muted = audio.toggleSfx();
     ui.btnMute.classList.toggle('muted', muted);
     ui.btnMute.textContent = muted ? '×' : '♪';
   });
@@ -649,6 +659,7 @@
     state.movesLeft = Math.max(0, state.movesLeft - 1);
     state.movesSpentSinceMatch += 1;
     state.rotateInput = dir;
+    audio.playRotateTick();
     if (btn) btn.classList.add('active');
     updateHUD();
   }

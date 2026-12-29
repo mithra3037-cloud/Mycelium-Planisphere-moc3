@@ -12,6 +12,8 @@
       this.ctx = null;
       this.master = null;
       this.droneGain = null;
+      this.musicMuted = false;
+      this.sfxMuted = false;
       this.muted = false;
       this.comboStep = 0;
     }
@@ -64,14 +66,37 @@
       this.droneGain = droneGain;
     }
 
-    setMuted(muted) {
-      this.muted = Boolean(muted);
-      if (this.master && this.ctx) {
+    setMusicMuted(muted) {
+      this.musicMuted = Boolean(muted);
+      if (this.droneGain && this.ctx) {
         const now = this.ctx.currentTime;
-        this.master.gain.cancelScheduledValues(now);
-        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.45, now, 0.04);
+        this.droneGain.gain.cancelScheduledValues(now);
+        this.droneGain.gain.setTargetAtTime(this.musicMuted ? 0 : 0.045, now, 0.08);
       }
-      return this.muted;
+      return this.musicMuted;
+    }
+
+    toggleMusic() {
+      return this.setMusicMuted(!this.musicMuted);
+    }
+
+    setSfxMuted(muted) {
+      this.sfxMuted = Boolean(muted);
+      this.muted = this.sfxMuted;
+      return this.sfxMuted;
+    }
+
+    toggleSfx() {
+      return this.setSfxMuted(!this.sfxMuted);
+    }
+
+    playRotateTick() {
+      if (!this.ensureContext() || this.sfxMuted) return;
+      this._playTone(196 + Math.random() * 24, 0.06, 'sine', 0.045);
+    }
+
+    setMuted(muted) {
+      return this.setSfxMuted(muted);
     }
 
     toggleMute() {
