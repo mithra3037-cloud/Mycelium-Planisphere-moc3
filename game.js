@@ -157,6 +157,7 @@
     score: 0,
     lives: 3,
     movesLeft: 18,
+    movesSpentSinceMatch: 0,
     levelTime: 0,
     sap: 100,
     maxSap: 120,
@@ -180,6 +181,7 @@
     state.maxSap = Math.max(120, chart.startSap);
     state.lives = 3;
     state.movesLeft = Math.max(12, chart.nodes.length + 7);
+    state.movesSpentSinceMatch = 0;
     state.levelTime = 0;
     state.targetAngle = ((index + 1) * Math.PI) / 3; // Distinct target alignment per chart
     state.aligned = false;
@@ -586,13 +588,27 @@
     ui.btnMute.textContent = muted ? '×' : '♪';
   });
 
+  // Spend 1 move per valid rotation gesture; block when budget reaches 0
+  function beginWheelRotation(dir, btn) {
+    if (state.mode !== 'playing') return;
+    if (state.rotateInput === dir) return;
+    if (state.movesLeft <= 0) {
+      audio.playDeny();
+      return;
+    }
+    state.movesLeft = Math.max(0, state.movesLeft - 1);
+    state.movesSpentSinceMatch += 1;
+    state.rotateInput = dir;
+    if (btn) btn.classList.add('active');
+    updateHUD();
+  }
+
   // On-screen rotation controls (hold to rotate smoothly)
   function bindRotButton(btn, dir) {
     if (!btn) return;
     const start = (evt) => {
       evt.preventDefault();
-      state.rotateInput = dir;
-      btn.classList.add('active');
+      beginWheelRotation(dir, btn);
     };
     const stop = () => {
       if (state.rotateInput === dir) state.rotateInput = 0;
@@ -611,14 +627,12 @@
     if (evt.key === 'ArrowLeft') {
       if (state.mode === 'playing') {
         evt.preventDefault();
-        state.rotateInput = -1;
-        if (ui.btnRotLeft) ui.btnRotLeft.classList.add('active');
+        beginWheelRotation(-1, ui.btnRotLeft);
       }
     } else if (evt.key === 'ArrowRight') {
       if (state.mode === 'playing') {
         evt.preventDefault();
-        state.rotateInput = 1;
-        if (ui.btnRotRight) ui.btnRotRight.classList.add('active');
+        beginWheelRotation(1, ui.btnRotRight);
       }
     } else if (key === 'm') {
       ui.btnMute.click();
@@ -681,10 +695,16 @@
           state.aligned = true;
           state.matchFlash = 1.0;
           state.score += 200;
+          // Refund moves spent since the last match
+          if (state.movesSpentSinceMatch > 0) {
+            state.movesLeft += state.movesSpentSinceMatch;
+            state.movesSpentSinceMatch = 0;
+          }
           state.matchRings.push({ r: graphics.radius * 0.2, maxR: graphics.radius * 1.18, life: 0.9, maxLife: 0.9 });
           spawnParticles(graphics.cx, graphics.cy, '#f2cc7e', 24);
           spawnParticles(graphics.cx, graphics.cy, '#5ef2d6', 18);
           audio.playBloom();
+          updateHUD();
         }
       } else {
         state.aligned = false;
