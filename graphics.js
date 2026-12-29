@@ -751,6 +751,10 @@
           glowColor = node.connected ? 'rgba(217, 178, 111, 0.48)' : 'rgba(217, 178, 111, 0.22)';
           coreColor = node.connected ? '#ffe8b0' : '#c9b68e';
           rimColor = '#d9b26f';
+        } else if (node.type === 'spore') {
+          glowColor = node.triggered ? 'rgba(255, 77, 136, 0.55)' : 'rgba(226, 72, 128, 0.36)';
+          coreColor = node.triggered ? '#ff4d88' : '#4a1530';
+          rimColor = '#ff5e96';
         } else if (node.connected) {
           glowColor = 'rgba(94, 242, 214, 0.36)';
           coreColor = '#b4fff0';
@@ -780,7 +784,16 @@
         ctx.fill();
 
         // Tiny inner spore cap motif for bloomed nodes
-        if (node.connected || node.type === 'core') {
+        if (node.type === 'spore') {
+          // Glowing warning ring & cross-warning spikes for dormant spore obstacle
+          ctx.strokeStyle = `rgba(255, 94, 150, ${0.45 + 0.35 * Math.sin(time * 5.2 + i)})`;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (node.connected || node.type === 'core') {
           ctx.fillStyle = node.type === 'anchor' ? '#b88435' : '#166e64';
           ctx.beginPath();
           ctx.arc(node.x, node.y, r * 0.34, 0, Math.PI * 2);

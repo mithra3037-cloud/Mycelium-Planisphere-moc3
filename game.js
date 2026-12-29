@@ -21,7 +21,8 @@
         { type: 'anchor', dist: 0.44, angle: 2.62 },
         { type: 'well', dist: 0.78, angle: -0.52 },
         { type: 'anchor', dist: 0.8, angle: 1.57 },
-        { type: 'star', dist: 0.78, angle: -2.6 }
+        { type: 'star', dist: 0.78, angle: -2.6 },
+        { type: 'spore', dist: 0.88, angle: -0.95 }
       ]
     },
     {
@@ -39,7 +40,8 @@
         { type: 'anchor', dist: 0.78, angle: -0.35 },
         { type: 'anchor', dist: 0.74, angle: 1.7 },
         { type: 'well', dist: 0.86, angle: 0.55 },
-        { type: 'anchor', dist: 0.88, angle: -1.1 }
+        { type: 'anchor', dist: 0.88, angle: -1.1 },
+        { type: 'spore', dist: 0.88, angle: 2.45 }
       ]
     },
     {
@@ -198,10 +200,11 @@
       type: def.type,
       baseDist: def.dist,
       baseAngle: def.angle,
-      r: def.type === 'core' ? 14 : def.type === 'anchor' ? 11 : def.type === 'well' ? 10 : 8.5,
+      r: def.type === 'core' ? 14 : def.type === 'anchor' ? 11 : def.type === 'well' ? 10 : def.type === 'spore' ? 10.5 : 8.5,
       x: graphics.cx,
       y: graphics.cy,
-      connected: def.type === 'core'
+      connected: def.type === 'core',
+      triggered: false
     }));
 
     state.blights = [];
@@ -359,18 +362,27 @@
       (!wasConnectedB && b.connected ? b : null) || (!wasConnectedA && a.connected ? a : null);
 
     if (newlyBloomed) {
-      if (newlyBloomed.type === 'well') {
+      if (newlyBloomed.type === 'spore') {
+        // Dangerous dormant spore obstacle triggered!
+        newlyBloomed.triggered = true;
+        state.lives = Math.max(0, state.lives - 1);
+        state.sap = Math.max(0, state.sap - 20);
+        spawnParticles(newlyBloomed.x, newlyBloomed.y, '#ff4d88', 24);
+        audio.playSever();
+      } else if (newlyBloomed.type === 'well') {
         state.sap = Math.min(state.maxSap, state.sap + 30);
         state.score += 80;
         spawnParticles(newlyBloomed.x, newlyBloomed.y, '#44d19f', 16);
+        audio.playBloom();
       } else if (newlyBloomed.type === 'anchor') {
         state.score += 150;
         spawnParticles(newlyBloomed.x, newlyBloomed.y, '#f2cc7e', 20);
+        audio.playBloom();
       } else {
         state.score += 60;
         spawnParticles(newlyBloomed.x, newlyBloomed.y, '#5ef2d6', 14);
+        audio.playBloom();
       }
-      audio.playBloom();
     } else {
       state.score += 25;
       audio.playConnect(closesLoop);
