@@ -842,19 +842,25 @@
     }
 
     _drawMatchFeedback(ctx, state, time) {
-      // Target alignment notch on top of the bezel
+      // Target alignment notch(es) on the bezel (supports single & dual targets)
       const outerR = this.radius * 1.05;
-      const nx = this.cx + Math.cos(state.targetAngle || 0) * (outerR + 4);
-      const ny = this.cy + Math.sin(state.targetAngle || 0) * (outerR + 4);
+      const targets = state.targets && state.targets.length
+        ? state.targets
+        : [{ angle: state.targetAngle || 0, matched: Boolean(state.aligned) }];
 
-      ctx.save();
-      ctx.fillStyle = state.aligned ? '#fff2b2' : 'rgba(217, 178, 111, 0.72)';
-      ctx.shadowColor = state.aligned ? 'rgba(94, 242, 214, 0.9)' : 'rgba(217, 178, 111, 0.4)';
-      ctx.shadowBlur = state.aligned ? 18 : 8;
-      ctx.beginPath();
-      ctx.arc(nx, ny, state.aligned ? 6.5 : 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      for (const target of targets) {
+        const nx = this.cx + Math.cos(target.angle) * (outerR + 4);
+        const ny = this.cy + Math.sin(target.angle) * (outerR + 4);
+
+        ctx.save();
+        ctx.fillStyle = target.matched ? '#fff2b2' : 'rgba(217, 178, 111, 0.72)';
+        ctx.shadowColor = target.matched ? 'rgba(94, 242, 214, 0.9)' : 'rgba(217, 178, 111, 0.45)';
+        ctx.shadowBlur = target.matched ? 18 : 10;
+        ctx.beginPath();
+        ctx.arc(nx, ny, target.matched ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Expanding glowing shockwave rings on exact constellation match
       if (state.matchRings && state.matchRings.length) {

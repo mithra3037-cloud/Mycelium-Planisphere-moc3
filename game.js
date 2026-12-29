@@ -192,7 +192,13 @@
     state.movesLeft = Math.max(12, chart.nodes.length + 7);
     state.movesSpentSinceMatch = 0;
     state.levelTime = index === 0 ? 120 : index === 1 ? 90 : 120 + index * 15; // Level 1: 120s, Level 2: 90s
-    state.targetAngle = ((index + 1) * Math.PI) / 3; // Distinct target alignment per chart
+    state.targetAngle = ((index + 1) * Math.PI) / 3; // Primary target angle
+    state.targets = index === 1
+      ? [
+          { angle: -Math.PI * 0.68, matched: false, label: 'West Lane' },
+          { angle: Math.PI * 0.22, matched: false, label: 'East Lane' }
+        ]
+      : [{ angle: state.targetAngle, matched: false, label: 'Primary' }];
     state.aligned = false;
     state.matchFlash = 0;
     state.matchRings = [];
@@ -728,28 +734,30 @@
 
       state.chartAngle += (chart.rotSpeed + state.manualAngVel) * dt;
 
-      // Constellation alignment matching check (shortest angular distance)
-      const diff = Math.abs(Math.atan2(Math.sin(state.chartAngle - state.targetAngle), Math.cos(state.chartAngle - state.targetAngle)));
+      // Constellation alignment matching check (supports single & dual targets)
       const ALIGN_TOL = 0.12; // ~7 degrees
-      if (diff <= ALIGN_TOL) {
-        if (!state.aligned) {
-          state.aligned = true;
-          state.matchFlash = 1.0;
-          state.score += 200;
-          // Refund moves spent since the last match
-          if (state.movesSpentSinceMatch > 0) {
-            state.movesLeft += state.movesSpentSinceMatch;
-            state.movesSpentSinceMatch = 0;
+      let anyMatchedNow = false;
+      for (const target of state.targets) {
+        const diff = Math.abs(Math.atan2(Math.sin(state.chartAngle - target.angle), Math.cos(state.chartAngle - target.angle)));
+        if (diff <= ALIGN_TOL) {
+          anyMatchedNow = true;
+          if (!target.matched) {
+            target.matched = true;
+            state.matchFlash = 1.0;
+            state.score += 200;
+            if (state.movesSpentSinceMatch > 0) {
+              state.movesLeft += state.movesSpentSinceMatch;
+              state.movesSpentSinceMatch = 0;
+            }
+            state.matchRings.push({ r: graphics.radius * 0.2, maxR: graphics.radius * 1.18, life: 0.9, maxLife: 0.9 });
+            spawnParticles(graphics.cx, graphics.cy, '#f2cc7e', 24);
+            spawnParticles(graphics.cx, graphics.cy, '#5ef2d6', 18);
+            audio.playBloom();
+            updateHUD();
           }
-          state.matchRings.push({ r: graphics.radius * 0.2, maxR: graphics.radius * 1.18, life: 0.9, maxLife: 0.9 });
-          spawnParticles(graphics.cx, graphics.cy, '#f2cc7e', 24);
-          spawnParticles(graphics.cx, graphics.cy, '#5ef2d6', 18);
-          audio.playBloom();
-          updateHUD();
         }
-      } else {
-        state.aligned = false;
       }
+      state.aligned = anyMatchedNow || state.targets.every((t) => t.matched);
 
       if (state.matchFlash > 0) {
         state.matchFlash = Math.max(0, state.matchFlash - dt * 1.4);
