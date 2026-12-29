@@ -418,6 +418,93 @@
       // Rotating inner planisphere reticle
       ctx.rotate(angle);
 
+      // Ring 1 (Outer): Counter-rotating constellation mask ring
+      ctx.save();
+      ctx.rotate(-angle * 0.55);
+      const maskOuter = outerR + 34;
+      const maskInner = outerR + 12;
+
+      ctx.strokeStyle = 'rgba(186, 134, 255, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, maskOuter, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(217, 178, 111, 0.32)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, maskInner, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle dark glass band for the star wheel mask
+      ctx.strokeStyle = 'rgba(24, 18, 52, 0.58)';
+      ctx.lineWidth = maskOuter - maskInner - 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, (maskOuter + maskInner) * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 12 constellation divider spokes & glyphs on outer wheel mask
+      const wheelGlyphs = ['✦', '☽', '✧', '✶', '⋆', '⟡', '◈', '❈', '⊹', '☼', '⬡', '⟐'];
+      ctx.font = '12px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.strokeStyle = 'rgba(217, 178, 111, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * maskInner, Math.sin(a) * maskInner);
+        ctx.lineTo(Math.cos(a) * maskOuter, Math.sin(a) * maskOuter);
+        ctx.stroke();
+
+        const ga = a + Math.PI / 12;
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(232, 206, 255, ${0.72 + 0.14 * Math.sin(time * 1.5 + i)})`
+          : `rgba(170, 245, 236, ${0.68 + 0.14 * Math.sin(time * 1.5 + i)})`;
+        ctx.fillText(wheelGlyphs[i], Math.cos(ga) * ((maskOuter + maskInner) * 0.5), Math.sin(ga) * ((maskOuter + maskInner) * 0.5));
+      }
+      ctx.restore();
+
+      // Ring 2 (Middle): Counter-rotating miniature constellation star patterns
+      ctx.save();
+      ctx.rotate(-angle * 1.35);
+      for (let i = 0; i < 4; i++) {
+        const baseA = (i * Math.PI) / 2 + 0.4;
+        const p1 = { x: Math.cos(baseA) * (midR - 14), y: Math.sin(baseA) * (midR - 14) };
+        const p2 = { x: Math.cos(baseA + 0.18) * (midR + 10), y: Math.sin(baseA + 0.18) * (midR + 10) };
+        const p3 = { x: Math.cos(baseA + 0.34) * (midR - 4), y: Math.sin(baseA + 0.34) * (midR - 4) };
+        const p4 = { x: Math.cos(baseA + 0.48) * (midR + 12), y: Math.sin(baseA + 0.48) * (midR + 12) };
+
+        ctx.strokeStyle = 'rgba(182, 134, 255, 0.34)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.stroke();
+
+        [p1, p2, p3, p4].forEach((pt, idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(218, 255, 248, 0.85)' : 'rgba(222, 186, 255, 0.85)';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, idx === 1 ? 2.6 : 2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+
+      // Ring 3 (Inner): Faster rotating aperture reticle around Mother Core
+      ctx.save();
+      ctx.rotate(angle * 0.65);
+      ctx.strokeStyle = 'rgba(94, 242, 214, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       // Subtle interconnected ambient hyphae lattice on the board surface
       ctx.strokeStyle = 'rgba(94, 242, 214, 0.08)';
       ctx.lineWidth = 1;
